@@ -4,6 +4,10 @@ All notable changes to Kova are documented in this file.
 
 ## Unreleased
 
+- Refresh the bundled OCM operator guidance from its canonical source; replace personal defaults and preserve credential, service, and task-owned cleanup boundaries.
+
+- Use the shared Crabbox skill for maintainer proof instead of a vendored workflow copy; document installation and preserve repository approval rules.
+
 ### Added
 
 - Add an opt-in Linux Gateway cold-turn calibration scenario and JSON measurement receipt.
