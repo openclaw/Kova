@@ -1,6 +1,6 @@
 ---
 name: ocm-operator
-description: "OCM/OpenClaw envs: create, clone, upgrade, runtimes, services, logs, cleanup."
+description: Use OpenClaw Manager (OCM) safely and correctly for OpenClaw environment lifecycle work, runtime installation/builds, release-shaped local builds, upgrades, migration/adoption, cloning existing user state, service supervision, gateway logs, dev worktrees, plugin testing, model/provider smoke tests, TUI/dashboard checks, cleanup, and concise reporting. Use whenever Codex is asked to use OCM, manage OpenClaw envs/runtimes/services, test OpenClaw with OCM, reproduce existing-user or new-user flows, or avoid breaking user state while working with OpenClaw.
 ---
 
 # OCM Operator
@@ -79,8 +79,13 @@ ocm help upgrade
 
 ## Safety Rules
 
-- Treat important user envs such as `Violet` and `Shaks` as durable state.
-  Clone first for testing unless the user explicitly asks to mutate them.
+- Treat important existing user envs as durable state. Clone first for testing
+  unless the user explicitly asks to mutate them.
+- Clones retain durable auth and settings. Treat them as secret-bearing, keep
+  services stopped by default, and require explicit authorization before
+  provider, channel, webhook, browser, or other external calls.
+- Use a credential-free fresh env for untrusted plugins or authentication
+  tests. Never export, publish, or attach an unsanitized clone.
 - Remove envs with `ocm env destroy`.
 - Manage OCM env gateway lifecycle with `ocm service`.
 - Remember OCM injects `OPENCLAW_SERVICE_REPAIR_POLICY=external` for env-run

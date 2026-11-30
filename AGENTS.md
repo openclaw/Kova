@@ -56,3 +56,7 @@ node bin/kova.mjs run --target npm:2026.4.27 --scenario fresh-install
 
 `kova run` is dry-run by default. Real execution requires `--execute` and must
 remain cleanup-aware.
+
+## Shared Maintainer Skills
+
+Before Crabbox work, read [shared skill installation](.agents/skills/AGENTS.md).

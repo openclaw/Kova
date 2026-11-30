@@ -4,7 +4,10 @@ Kova uses OCM as the OpenClaw environment and runtime control plane. Agents that
 have access to an `ocm-operator` skill should load it before executing real Kova
 scenarios.
 
-The repo-local OCM skill lives at `.agents/skills/ocm-operator`.
+The repo-local OCM skill lives at `.agents/skills/ocm-operator`. Its entrypoint
+and three Markdown references match [the canonical OCM skill](https://github.com/openclaw/ocm/tree/2beb74d88c01f39d8cbbe175dc7eda4bfffa1e75/skills/ocm-operator)
+at revision `2beb74d88c01f39d8cbbe175dc7eda4bfffa1e75`. Keep the bundled skill
+for release packaging and preserve the repository MIT license when refreshing it.
 
 ## Why
 
