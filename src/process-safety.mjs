@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { link, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
 
 const execFileAsync = promisify(execFile);
 const mockProviderOwnerSchema = "kova.mock-provider-owner.v1";
@@ -20,6 +21,9 @@ export function positiveProcessId(value, label = "pid") {
 }
 
 export function isOwnedMockProviderSupervisorCommand(command, expected) {
+  if (Array.isArray(command)) {
+    return isNodeExecutable(command[0]) && sameArguments(command.slice(1), mockProviderSupervisorArgs(expected));
+  }
   const text = String(command ?? "").trim();
   const args = mockProviderSupervisorArgs(expected).map(escapeRegExp).join("\\s+");
   const invocation = new RegExp(
@@ -29,6 +33,11 @@ export function isOwnedMockProviderSupervisorCommand(command, expected) {
 }
 
 export function isOwnedLegacyMockProviderCommand(command, expected) {
+  if (Array.isArray(command)) {
+    const args = [expected.legacyExecutablePath, "serve", "--providers", "openai",
+      "--script", expected.scriptPath, "--port", "0", "--request-log", expected.requestLog];
+    return sameArguments(isNodeExecutable(command[0]) ? command.slice(1) : command, args);
+  }
   const text = String(command ?? "").trim();
   const executable = escapeRegExp(expected.legacyExecutablePath);
   const script = escapeRegExp(expected.scriptPath);
@@ -289,10 +298,48 @@ async function waitForProcessExit(options) {
   }
 }
 
-async function readProcessCommand(pid) {
+export async function readProcessCommand(pid, {
+  platform = process.platform,
+  arch = process.arch,
+  execute = execFileAsync
+} = {}) {
+  positiveProcessId(pid);
+  if (platform === "linux" && ["x64", "arm64"].includes(arch)) {
+    // Keep synchronous native inspection in an owned, killable process. Its
+    // startup and output stay inside the same limits as the other readers.
+    const { stdout } = await execute(process.execPath, [
+      fileURLToPath(new URL("../support/read-process-command.mjs", import.meta.url)), String(pid)
+    ], { encoding: "utf8", maxBuffer: 1024 * 1024, timeout: 2000, killSignal: "SIGKILL" });
+    let result;
+    try {
+      result = JSON.parse(stdout);
+    } catch (cause) {
+      throw incompleteCommand(cause);
+    }
+    if (!result || typeof result !== "object" || Array.isArray(result) || Object.keys(result).length !== 1) {
+      throw incompleteCommand();
+    }
+    if (result.error && typeof result.error.code === "string" && result.error.code &&
+        typeof result.error.message === "string" && typeof result.error.name === "string") {
+      const error = new Error(result.error.message);
+      error.name = result.error.name;
+      error.code = result.error.code;
+      throw error;
+    }
+    if (Object.hasOwn(result, "argv") && result.argv === null) return null;
+    if (Array.isArray(result.argv) && result.argv.length > 0 &&
+        result.argv.every((arg) => typeof arg === "string" && !arg.includes("\0"))) {
+      return result.argv;
+    }
+    throw incompleteCommand();
+  }
+  return readPsProcessCommand(pid, execute);
+}
+
+async function readPsProcessCommand(pid, execute) {
   let inspectionError;
   try {
-    const result = await execFileAsync("ps", ["-ww", "-p", String(pid), "-o", "command="], {
+    const result = await execute("ps", ["-ww", "-p", String(pid), "-o", "command="], {
       encoding: "utf8",
       maxBuffer: 1024 * 1024,
       timeout: 2000
@@ -323,6 +370,20 @@ async function readProcessCommand(pid) {
   });
   error.code = "ERR_PROCESS_INSPECTION_INCOMPLETE";
   throw error;
+}
+
+function incompleteCommand(cause) {
+  const error = new Error("native process command inspection returned incomplete output", { cause });
+  error.code = "ERR_PROCESS_INSPECTION_INCOMPLETE";
+  return error;
+}
+
+function isNodeExecutable(value) {
+  return typeof value === "string" && value.split(/[\\/]/).at(-1) === "node";
+}
+
+function sameArguments(actual, expected) {
+  return actual.length === expected.length && actual.every((arg, index) => arg === expected[index]);
 }
 
 async function writeStopRequest(stopFile) {

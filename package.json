@@ -12,7 +12,7 @@
     "plan": "node bin/kova.mjs plan",
     "test:cpu-accounting": "node --test tests/linux-cpu-accounting.mjs tests/resource-command-accounting.mjs tests/resource-process-attribution.mjs",
     "test:ocm-transport": "node tests/ocm-transport.mjs",
-    "test:process-safety": "node --test tests/process-safety.mjs",
+    "test:process-safety": "node --test tests/process-safety.mjs tests/native-process-command.mjs",
     "check": "node --test tests/catalogue.mjs tests/gateway-cold-turn-calibration.mjs tests/persona.mjs tests/readiness.mjs tests/report-required-evidence.mjs tests/state-template-reuse.mjs && npm run test:cli-flags && npm run test:cpu-accounting && npm run test:process-safety && npm run test:assert-command-output && npm run test:selfcheck-isolation && npm run test:ocm-transport && node bin/kova.mjs self-check",
     "test:cli-flags": "node --test tests/cli-flags.mjs",
     "check:full": "npm run check && npm run test:snapshots && npm run check:web-payload && npm run test:release-contracts",
@@ -33,6 +33,7 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@openclaw/proc-safe": "0.8.1",
     "cli-truncate": "^6.2.0",
     "json5": "2.2.3",
     "mock-ai-provider": "0.1.2",

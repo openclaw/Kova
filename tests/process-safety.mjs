@@ -12,7 +12,7 @@ const childSource = `
   import { readFile, writeFile } from "node:fs/promises";
   import { join } from "node:path";
   const { mockProviderOwnerRecord, mockProviderStopFile, mockProviderSupervisorArgs,
-    resolveOwnedMockProviderPid, stopOwnedMockProvider } = await import(process.env.KOVA_TEST_MODULE);
+    readProcessCommand, resolveOwnedMockProviderPid, stopOwnedMockProvider } = await import(process.env.KOVA_TEST_MODULE);
   const owner = mockProviderOwnerRecord(process.env.KOVA_TEST_PROBE === "real" ? process.pid : 424242,
     "00000000-0000-4000-8000-000000000001");
   process.env.KOVA_TEST_PID = String(owner.pid);
@@ -21,7 +21,8 @@ const childSource = `
     supervisorPath: "/fixture/supervisor.mjs",
     scriptPath: "/fixture/script.json",
     requestLog: "/fixture/requests.jsonl",
-    serverLog: "/fixture/server.log"
+    serverLog: "/fixture/server.log",
+    inspectProcess: (pid) => readProcessCommand(pid, { platform: "darwin" })
   };
   process.env.KOVA_TEST_PS_OUTPUT = ["node", ...mockProviderSupervisorArgs(options)].join(" ");
   const ownerText = JSON.stringify(owner) + "\\n";
