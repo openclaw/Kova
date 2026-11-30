@@ -26,6 +26,8 @@ All notable changes to Kova are documented in this file.
 
 ### Fixed
 
+- Match Linux mock-provider ownership using exact process arguments, including paths with spaces, while retaining bounded inspection and UUID-based shutdown.
+
 - Retain claimed mock-provider ownership records for recovery when cleanup cannot read or restore them.
 
 - Preserve mock-provider ownership records when process command inspection is empty or unavailable until disappearance is confirmed.

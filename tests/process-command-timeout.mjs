@@ -4,7 +4,7 @@ import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mockProviderOwnerRecord, resolveOwnedMockProviderPid } from "../src/process-safety.mjs";
+import { mockProviderOwnerRecord, readProcessCommand, resolveOwnedMockProviderPid } from "../src/process-safety.mjs";
 
 const hangProbeMs = 8000;
 
@@ -28,7 +28,8 @@ export async function runProcessCommandTimeoutChecks(parentDir) {
       supervisorPath: join(parentDir, "supervisor.mjs"),
       scriptPath: join(parentDir, "script.json"),
       requestLog: join(parentDir, "requests.jsonl"),
-      serverLog: join(parentDir, "server.log")
+      serverLog: join(parentDir, "server.log"),
+      inspectProcess: (pid) => readProcessCommand(pid, { platform: "darwin" })
     }).then(
       (pid) => {
         settled = "resolved";
