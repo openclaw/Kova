@@ -11,6 +11,7 @@ import {
   isOwnedMockProviderSupervisorCommand,
   mockProviderOwnerRecord,
   mockProviderSupervisorArgs,
+  readCleanupProcessCommand,
   readProcessCommand,
   stopOwnedMockProvider
 } from "../src/process-safety.mjs";
@@ -27,6 +28,41 @@ const expected = {
 const linux = { platform: "linux", arch: "x64" };
 const nativeArgs = ["/runtime with spaces/node", ...mockProviderSupervisorArgs(expected)];
 const response = (value) => async () => ({ stdout: JSON.stringify(value) });
+
+for (const code of ["incomplete", "operation-failed"]) {
+  test(`cleanup confirms identity after native ${code}`, () => {
+    const failure = Object.assign(new Error("native command unavailable"), { code });
+    const readCommand = () => { throw failure; };
+    for (const identity of [null, { exited: true }]) {
+      assert.equal(readCleanupProcessCommand(123, { readCommand, readIdentity: () => identity }), null);
+    }
+    for (const identity of [{ exited: false }, {}, undefined]) {
+      assert.throws(() => readCleanupProcessCommand(123, { readCommand, readIdentity: () => identity }),
+        (error) => error === failure);
+    }
+    assert.throws(() => readCleanupProcessCommand(123, { readCommand,
+      readIdentity: () => { throw new Error("identity unavailable"); }
+    }), (error) => error === failure);
+  });
+}
+
+test("cleanup preserves other native errors without consulting identity", () => {
+  for (const code of ["access-denied", "helper-unavailable", "layout-mismatch", "timeout", "unsupported-platform"]) {
+    const failure = Object.assign(new Error("native command unavailable"), { code });
+    assert.throws(() => readCleanupProcessCommand(123, {
+      readCommand: () => { throw failure; },
+      readIdentity: () => assert.fail("unrelated native failures are not exit evidence")
+    }), (error) => error === failure);
+  }
+});
+
+test("readable cleanup commands do not need an identity fallback", () => {
+  const command = { argv: ["node", "fixture.mjs"] };
+  assert.equal(readCleanupProcessCommand(123, {
+    readCommand: () => command,
+    readIdentity: () => assert.fail("readable command needs no fallback")
+  }), command);
+});
 
 test("native ownership preserves argument boundaries and whitespace", () => {
   assert.equal(isOwnedMockProviderSupervisorCommand(nativeArgs, expected), true);

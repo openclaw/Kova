@@ -298,6 +298,24 @@ async function waitForProcessExit(options) {
   }
 }
 
+export function readCleanupProcessCommand(pid, { readCommand, readIdentity }) {
+  try {
+    return readCommand(pid);
+  } catch (error) {
+    if (error.code !== "incomplete" && error.code !== "operation-failed") throw error;
+    // Command files can vanish during exit or stay unreadable until reaping.
+    // Only independent identity evidence can turn that error into completion.
+    let identity;
+    try {
+      identity = readIdentity(pid);
+    } catch {
+      throw error;
+    }
+    if (identity === null || identity?.exited === true) return null;
+    throw error;
+  }
+}
+
 export async function readProcessCommand(pid, {
   platform = process.platform,
   arch = process.arch,

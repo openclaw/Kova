@@ -33,7 +33,7 @@ All notable changes to Kova are documented in this file.
 ### Fixed
 
 - Report skipped-only runs as skipped instead of passing validation without executing OpenClaw. Thanks @SebTardif. (#284)
-- Finish mock-provider cleanup when Linux retains an exited process before reaping, while preserving errors for unreadable live processes.
+- Finish mock-provider cleanup when a Linux process exits during inspection or awaits reaping, while preserving errors for unreadable live processes.
 
 - Match Linux mock-provider ownership using exact process arguments, including paths with spaces, while retaining bounded inspection and UUID-based shutdown.
 
