@@ -30,6 +30,8 @@ All notable changes to Kova are documented in this file.
 
 ### Fixed
 
+- Report skipped-only runs as skipped instead of passing validation without executing OpenClaw. Thanks @SebTardif. (#284)
+
 - Match Linux mock-provider ownership using exact process arguments, including paths with spaces, while retaining bounded inspection and UUID-based shutdown.
 
 - Retain claimed mock-provider ownership records for recovery when cleanup cannot read or restore them.
