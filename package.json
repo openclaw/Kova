@@ -33,12 +33,12 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@openclaw/proc-safe": "0.8.1",
+    "@openclaw/proc-safe": "0.9.0",
     "cli-truncate": "^6.2.0",
     "json5": "2.2.3",
     "mock-ai-provider": "0.1.2",
     "string-width": "^8.3.0",
-    "tar-stream": "3.2.2",
+    "tar-stream": "3.3.0",
     "unicode-case-folding": "1.1.2",
     "wrap-ansi": "^10.0.2",
     "zod": "^4.6.7"

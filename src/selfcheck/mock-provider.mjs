@@ -442,8 +442,8 @@ export async function mockProviderProcessSafetyCheck(tmp) {
       0,
       authPolicy
     );
-    assertEqual(lifecycleStart.status, 0, "generated auth prepare command runs through the auth executor");
-    assertEqual(lifecycleStop.status, 0, "generated auth cleanup command runs through the auth executor");
+    assertEqual(lifecycleStart.status, 0, `generated auth prepare command runs through the auth executor: ${lifecycleStart.stderr}`);
+    assertEqual(lifecycleStop.status, 0, `generated auth cleanup command runs through the auth executor: ${lifecycleStop.stderr}`);
 
     const prepareDir = join(tmp, "mock-provider-startup-failure");
     const preparePhase = buildAuthPreparePhase(

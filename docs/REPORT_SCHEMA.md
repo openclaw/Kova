@@ -187,6 +187,10 @@ downgraded to `INCOMPLETE`. Skipped required entries count toward `requiredMissi
 while retaining their original `skipped` status and `byStatus.skipped` count.
 Optional skips and whole-record `DRY-RUN`/`SKIPPED` outcomes remain unchanged.
 
+A report containing only `SKIPPED` records has decision `SKIPPED` with `ok: false`:
+no OpenClaw scenario executed. A mix of passing and skipped records remains
+`PASS` unless another record or required evidence blocks it.
+
 OpenClaw state snapshots use `kova.openclawStateSnapshot.v1`. They summarize
 known config, auth/model shape, plugin indexes, and plugin manifests with
 bounded reads, redacted secret-looking keys, byte counts, hashes, and truncation
