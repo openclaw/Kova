@@ -287,6 +287,27 @@ export function reportStatusPrecedenceCheck() {
     assertEqual(skippedOnlyDecision.ok, false, "skipped-only report is not a pass");
     assertEqual(skippedOnlyDecision.reason.includes("skipped"), true, "skipped-only report says nothing executed");
 
+    const dryRunWithSkipRecords = [{
+      ...baseRecord,
+      scenario: "fresh-install",
+      status: "DRY-RUN"
+    }, {
+      ...baseRecord,
+      scenario: "cross-platform-smoke",
+      status: "SKIPPED",
+      skipReason: "platform win32/x64 not included"
+    }];
+    const dryRunWithSkipReport = {
+      ...report,
+      runId: "dry-run-with-skip",
+      records: dryRunWithSkipRecords,
+      summary: summarizeRecords(dryRunWithSkipRecords)
+    };
+    const dryRunWithSkipDecision = buildReportSummary(dryRunWithSkipReport).decision;
+    assertEqual(dryRunWithSkipDecision.verdict, "DRY-RUN", "dry-run with a platform skip stays a dry-run");
+    assertEqual(dryRunWithSkipDecision.ok, true, "dry-run with a platform skip is still a plan");
+    assertEqual(dryRunWithSkipDecision.reason.includes("dry-run"), true, "dry-run with a platform skip does not claim execution");
+
     const plannedRecords = [{
       ...baseRecord,
       status: "PASS"

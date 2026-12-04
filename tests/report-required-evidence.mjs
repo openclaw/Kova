@@ -58,3 +58,33 @@ for (const recordStatus of ["PASS", "DRY-RUN", "SKIPPED"]) for (const required o
     }
   });
 }
+
+test("report CLI keeps a dry-run that also skipped a platform as DRY-RUN", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kova-report-evidence-"));
+  try {
+    const report = JSON.parse(readFileSync(new URL("fixtures/reports/pass.json", import.meta.url), "utf8"));
+    const planned = structuredClone(report.records[0]);
+    planned.status = "DRY-RUN";
+    planned.scenario = "fresh-install";
+    const skipped = structuredClone(planned);
+    skipped.status = "SKIPPED";
+    skipped.scenario = "cross-platform-smoke";
+    skipped.skipReason = "platform win32/x64 not included";
+    report.records = [planned, skipped];
+    report.summary = summarizeRecords(report.records);
+    const path = join(dir, "report.json");
+    writeFileSync(path, JSON.stringify(report));
+    const result = spawnSync(process.execPath, ["bin/kova.mjs", "report", path, "--json"], {
+      cwd: root, encoding: "utf8", timeout: 30000,
+      env: { ...process.env, KOVA_HOME: dir, NO_COLOR: "1" }
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    const summary = JSON.parse(result.stdout);
+    assert.equal(summary.decision.verdict, "DRY-RUN");
+    assert.equal(summary.decision.ok, true);
+    assert.equal(summary.decision.reason, "dry-run plan rendered without executing OpenClaw");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
