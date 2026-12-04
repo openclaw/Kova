@@ -91,7 +91,8 @@ function buildDecision(report, statuses, findings, blockingFindingCount, warning
       };
     }
   }
-  if ((statuses[RECORD_STATUS.DRY_RUN] ?? 0) > 0 && Object.keys(statuses).length === 1) {
+  if ((statuses[RECORD_STATUS.DRY_RUN] ?? 0) > 0 &&
+      Object.keys(statuses).every((status) => status === RECORD_STATUS.DRY_RUN || status === RECORD_STATUS.SKIPPED)) {
     return {
       verdict: RECORD_STATUS.DRY_RUN,
       ok: true,
