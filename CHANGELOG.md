@@ -14,6 +14,8 @@ All notable changes to Kova are documented in this file.
 
 ### Changed
 
+- Refresh the CLI process-inspection and archive dependencies and compatible website dependencies while preserving the Node.js 22 CLI floor.
+
 - Prepare the 80-plugin pressure state once per run: later repeats clone the prepared env and re-verify it instead of reinstalling every plugin.
 
 - Discover plugin installer capabilities once per many-plugin setup while retaining each installation's deadline and result.
@@ -31,6 +33,7 @@ All notable changes to Kova are documented in this file.
 ### Fixed
 
 - Report skipped-only runs as skipped instead of passing validation without executing OpenClaw. Thanks @SebTardif. (#284)
+- Finish mock-provider cleanup when Linux retains an exited process before reaping, while preserving errors for unreadable live processes.
 
 - Match Linux mock-provider ownership using exact process arguments, including paths with spaces, while retaining bounded inspection and UUID-based shutdown.
 

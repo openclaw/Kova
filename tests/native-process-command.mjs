@@ -146,3 +146,49 @@ test("published native helper reads real Linux argument boundaries and disappear
   await exited;
   assert.equal(await readProcessCommand(child.pid), null);
 });
+
+test("native cleanup recognizes an exited process before its parent reaps it", {
+  skip: process.platform !== "linux" || !["x64", "arm64"].includes(process.arch),
+  timeout: 10000
+}, async (t) => {
+  const { readProcessIdentity } = await import("@openclaw/proc-safe/identity");
+  const parent = spawn(process.execPath, ["-e", `
+    const { spawn } = require("node:child_process");
+    const child = spawn(process.execPath, ["-e", "process.send('ready'); setInterval(() => {}, 1000)"],
+      { stdio: ["ignore", "ignore", "ignore", "ipc"] });
+    child.once("message", () => { process.send(child.pid); process.kill(process.pid, "SIGSTOP"); });
+  `], { stdio: ["ignore", "ignore", "ignore", "ipc"] });
+  const exited = once(parent, "exit");
+  let pid;
+  t.after(async () => {
+    if (pid) {
+      try { process.kill(pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
+    }
+    parent.kill("SIGCONT");
+    parent.kill("SIGTERM");
+    await exited;
+  });
+  [pid] = await once(parent, "message");
+  const deadline = Date.now() + 3000;
+  while (!(await readFile(`/proc/${parent.pid}/stat`, "utf8")).includes(") T ")) {
+    assert.ok(Date.now() < deadline, "fixture parent did not stop");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  // The stopped parent cannot reap this exit while command inspection runs.
+  process.kill(pid, "SIGTERM");
+  while (!readProcessIdentity(pid)?.exited) {
+    assert.ok(Date.now() < deadline, "fixture did not become an exited process");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.equal(await readProcessCommand(pid), null);
+  const directory = await mkdtemp(join(tmpdir(), "kova-exited-owner-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const pidFile = join(directory, "pid");
+  await writeFile(pidFile, JSON.stringify(mockProviderOwnerRecord(pid, "00000000-0000-4000-8000-000000000001")));
+  const result = await stopOwnedMockProvider({ ...expected, pidFile,
+    requestStop: () => assert.fail("exited processes need no stop request"),
+    signalProcess: () => assert.fail("exited processes must not be signaled")
+  });
+  assert.equal(result.status, "not-running");
+  await assert.rejects(readFile(pidFile), { code: "ENOENT" });
+});
