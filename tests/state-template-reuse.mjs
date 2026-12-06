@@ -117,11 +117,13 @@ test("a ready template is destroyed when the first repeat never returns a record
   await writeFile(callsPath, "");
   const commandEnv = { ...env };
   const records = [];
+  const template = { envName: "kova-slow-plugins-template-run", ready: true };
   await runWithCommandEnv(commandEnv, () => removeStateTemplate(
-    { envName: "kova-slow-plugins-template-run", ready: true },
+    template,
     { commandEnv, timeoutMs: 10000 },
     records
   ));
+  assert.equal(template.ready, false);
   const calls = (await readFile(callsPath, "utf8")).trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
   const destroyed = calls.filter((args) => args[0] === "env" && args[1] === "destroy").map((args) => args[2]);
   assert.deepEqual(destroyed, ["kova-slow-plugins-template-run"]);

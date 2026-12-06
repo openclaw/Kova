@@ -52,12 +52,15 @@ export async function removeStateTemplate(template, context, records) {
     timeoutMs: context.timeoutMs,
     env: context.commandEnv
   });
-  if (!record) {
-    return;
-  }
   const cleanup = result.status === 0
     ? "destroyed"
     : isMissingOcmResource(result, "environment", template.envName) ? "already-absent" : "destroy-failed";
+  if (cleanup !== "destroy-failed") {
+    template.ready = false;
+  }
+  if (!record) {
+    return;
+  }
   record.stateTemplateCleanup = { envName: template.envName, cleanup, result };
   if (cleanup === "destroy-failed" && record.status === "PASS") {
     record.status = "BLOCKED";
