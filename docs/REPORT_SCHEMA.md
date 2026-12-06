@@ -190,6 +190,9 @@ Optional skips and whole-record `DRY-RUN`/`SKIPPED` outcomes remain unchanged.
 A report containing only `SKIPPED` records has decision `SKIPPED` with `ok: false`:
 no OpenClaw scenario executed. A mix of passing and skipped records remains
 `PASS` unless another record or required evidence blocks it.
+When all records are `DRY-RUN` or `SKIPPED` and at least one is `DRY-RUN`, the
+decision remains `DRY-RUN` with `ok: true`: the plan was rendered without
+executing OpenClaw.
 
 OpenClaw state snapshots use `kova.openclawStateSnapshot.v1`. They summarize
 known config, auth/model shape, plugin indexes, and plugin manifests with

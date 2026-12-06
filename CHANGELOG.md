@@ -32,6 +32,8 @@ All notable changes to Kova are documented in this file.
 
 ### Fixed
 
+- Keep dry-run reports marked as dry runs when platform-specific scenarios are skipped, instead of claiming OpenClaw validation passed. Thanks @SebTardif. (#292)
+
 - Report skipped-only runs as skipped instead of passing validation without executing OpenClaw. Thanks @SebTardif. (#284)
 - Finish mock-provider cleanup when a Linux process exits during inspection or awaits reaping, while preserving errors for unreadable live processes.
 
