@@ -34,8 +34,33 @@ function refuse(target, reason) {
   throw new Error(`refusing to write OpenClaw target ${target}: ${reason}; run Kova with isolated scopes`);
 }
 
+const labServiceIdentity = ["OPENCLAW_SERVICE_MARKER", "OPENCLAW_SERVICE_KIND", "OPENCLAW_SYSTEMD_UNIT"];
+
+// OCM injects the service marker into env exec while that env's gateway is running.
+// The marker then names the lab service. Ignore it only for a kova- env whose home
+// sits inside that env root, and keep refusing the user state directory.
+export function envForActiveLabClaim(env, root) {
+  if (!String(env.OCM_ACTIVE_ENV ?? "").startsWith("kova-") || !env.OCM_ACTIVE_ENV_ROOT) return env;
+  let resolvedRoot;
+  let resolvedEnv;
+  let userState;
+  try {
+    resolvedRoot = canonical(root);
+    resolvedEnv = canonical(env.OCM_ACTIVE_ENV_ROOT);
+    userState = canonical(path.join(env.HOME || homedir(), ".openclaw"));
+  } catch {
+    return env;
+  }
+  if (resolvedEnv === path.parse(resolvedEnv).root || !within(resolvedEnv, resolvedRoot) || within(userState, resolvedRoot)) {
+    return env;
+  }
+  const next = { ...env };
+  for (const name of labServiceIdentity) delete next[name];
+  return next;
+}
+
 function assertNotProduction(target, env) {
-  if (["OPENCLAW_SERVICE_MARKER", "OPENCLAW_SERVICE_KIND", "OPENCLAW_SYSTEMD_UNIT"].some((name) => env[name] !== undefined)) {
+  if (labServiceIdentity.some((name) => env[name] !== undefined)) {
     refuse(target, "production service identity is present");
   }
   const home = env.HOME || homedir();
