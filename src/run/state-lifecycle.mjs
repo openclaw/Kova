@@ -45,7 +45,7 @@ export function createStateTemplate(scenario, context, total) {
 // like the record's own env: a failed destroy blocks an otherwise passing record.
 export async function removeStateTemplate(template, context, records) {
   const record = records.at(-1);
-  if (!template?.ready || !record) {
+  if (!template?.ready) {
     return;
   }
   const result = await runCleanupCommand(ocmEnvDestroy(template.envName), {
@@ -55,6 +55,12 @@ export async function removeStateTemplate(template, context, records) {
   const cleanup = result.status === 0
     ? "destroyed"
     : isMissingOcmResource(result, "environment", template.envName) ? "already-absent" : "destroy-failed";
+  if (cleanup !== "destroy-failed") {
+    template.ready = false;
+  }
+  if (!record) {
+    return;
+  }
   record.stateTemplateCleanup = { envName: template.envName, cleanup, result };
   if (cleanup === "destroy-failed" && record.status === "PASS") {
     record.status = "BLOCKED";
