@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -84,6 +84,43 @@ test("report CLI keeps a dry-run that also skipped a platform as DRY-RUN", () =>
     assert.equal(summary.decision.verdict, "DRY-RUN");
     assert.equal(summary.decision.ok, true);
     assert.equal(summary.decision.reason, "dry-run plan rendered without executing OpenClaw");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("reports list keeps a skipped-only run out of UNKNOWN", () => {
+  const cases = [
+    { id: "skipped-only", statuses: { SKIPPED: 1 }, expected: "SKIPPED" },
+    { id: "pass-and-skip", statuses: { PASS: 1, SKIPPED: 1 }, expected: "PASS" },
+    { id: "plan-and-skip", statuses: { "DRY-RUN": 1, SKIPPED: 1 }, expected: "DRY-RUN" }
+  ];
+  const dir = mkdtempSync(join(tmpdir(), "kova-report-list-"));
+  try {
+    const reports = join(dir, "reports");
+    mkdirSync(reports);
+    for (const item of cases) {
+      writeFileSync(join(reports, `${item.id}.json`), JSON.stringify({
+        schemaVersion: "kova.report.v1",
+        runId: item.id,
+        generatedAt: "2026-12-05T00:00:00.000Z",
+        target: "runtime:stable",
+        summary: { total: Object.values(item.statuses).reduce((sum, count) => sum + count, 0), statuses: item.statuses },
+        records: []
+      }));
+    }
+    const result = spawnSync(process.execPath, ["bin/kova.mjs", "reports", "--json"], {
+      cwd: root, encoding: "utf8", timeout: 30000,
+      env: { ...process.env, KOVA_HOME: dir, NO_COLOR: "1" }
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    const listed = JSON.parse(result.stdout);
+    assert.equal(listed.schemaVersion, "kova.reports.v1");
+    for (const item of cases) {
+      const row = listed.reports.find((report) => report.runId === item.id);
+      assert.equal(row?.status, item.expected, item.id);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
