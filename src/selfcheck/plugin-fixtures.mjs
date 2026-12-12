@@ -160,6 +160,7 @@ async function assertManyPluginInstallHelper(tmp) {
   const stateDir = join(tmp, "many-plugin-install-home");
   await mkdir(binDir, { recursive: true });
   await mkdir(stateDir, { recursive: true });
+  await writeFile(join(binDir, "package.json"), '{"type":"commonjs"}\n');
   const fakeOcm = join(binDir, "ocm");
   await writeFile(fakeOcm, [
     "#!/usr/bin/env node",
