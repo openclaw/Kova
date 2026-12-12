@@ -276,6 +276,7 @@ test("command Node preloads and coverage run only in the requested command", { s
     const coverage = join(root, "coverage");
     const preload = join(root, "preload.cjs");
     await fs.mkdir(modules);
+    await fs.writeFile(join(modules, "package.json"), '{"type":"commonjs"}\n');
     await fs.writeFile(join(modules, "accounting-preload-marker.js"), 'module.exports = "preload\\n";');
     await fs.writeFile(preload, 'process.stdout.write(require("accounting-preload-marker"));');
     const result = await runCommand(`${quoteShell(process.execPath)} -e 'process.stdout.write("target\\n")'`, {
