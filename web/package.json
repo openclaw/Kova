@@ -16,11 +16,12 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "overrides": {
     "fast-uri": "4.2.3",
+    "css-what": "8.1.0",
     "sharp": "0.35.5",
     "svgo": "4.1.0"
   }

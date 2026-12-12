@@ -134,6 +134,7 @@ function reportStatus(report) {
   if ((statuses.INCOMPLETE ?? 0) > 0) return "INCOMPLETE";
   if ((statuses["DRY-RUN"] ?? 0) > 0) return "DRY-RUN";
   if ((statuses.PASS ?? 0) > 0) return "PASS";
+  if (Object.keys(statuses).length === 1 && (statuses.SKIPPED ?? 0) > 0) return "SKIPPED";
   return "UNKNOWN";
 }
 
