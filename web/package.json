@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@types/node": "^26.6.12",
+    "@types/node": "^26.6.6",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "overrides": {
