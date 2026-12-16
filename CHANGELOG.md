@@ -4,6 +4,8 @@ All notable changes to Kova are documented in this file.
 
 ## Unreleased
 
+- Wait seven days before resolving routine npm dependency updates for the CLI and website.
+
 - Refresh the bundled OCM operator guidance from its canonical source; replace personal defaults and preserve credential, service, and task-owned cleanup boundaries.
 
 - Use the shared Crabbox skill for maintainer proof instead of a vendored workflow copy; document installation and preserve repository approval rules.
