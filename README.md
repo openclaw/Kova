@@ -155,6 +155,12 @@ state, build runtimes, upgrade installations, or inspect services.
 
 ## Development
 
+Use npm 11.19.1 or newer to update dependencies in the CLI and in \`web/\`.
+Both roots wait seven days before resolving new registry releases. For a
+coordinated internal update, a maintainer can exempt the exact package name for
+one npm invocation with \`--min-release-age-exclude=<package>\`. Pin the exact
+version and verify its registry integrity and the other changed resolutions.
+
 ```sh
 npm ci
 npm run check:full
