@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,7 @@ test("the matrix renders empty, beta-only, and populated stable catalogs", { tim
   const fixture = JSON.parse(await readFile(join(webRoot, "src/content/releases/2026.5.26.json"), "utf8"));
   for (const catalog of ["empty", "beta-only", "stable"] as const) {
     await t.test(catalog, async () => {
-      const root = await mkdtemp(join(tmpdir(), "kova-matrix-page-"));
+      const root = await realpath(await mkdtemp(join(tmpdir(), "kova-matrix-page-")));
       const web = join(root, "web");
       let server: Awaited<ReturnType<typeof dev>> | undefined;
       try {

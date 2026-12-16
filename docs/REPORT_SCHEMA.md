@@ -188,7 +188,8 @@ while retaining their original `skipped` status and `byStatus.skipped` count.
 Optional skips and whole-record `DRY-RUN`/`SKIPPED` outcomes remain unchanged.
 
 A report containing only `SKIPPED` records has decision `SKIPPED` with `ok: false`:
-no OpenClaw scenario executed. A mix of passing and skipped records remains
+no OpenClaw scenario executed. Stored report lists also show this as `SKIPPED`,
+including older reports that have no explicit gate verdict. A mix of passing and skipped records remains
 `PASS` unless another record or required evidence blocks it.
 When all records are `DRY-RUN` or `SKIPPED` and at least one is `DRY-RUN`, the
 decision remains `DRY-RUN` with `ok: true`: the plan was rendered without

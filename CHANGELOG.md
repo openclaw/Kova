@@ -32,6 +32,9 @@ All notable changes to Kova are documented in this file.
 
 ### Fixed
 
+- List skipped-only stored reports as `SKIPPED` instead of `UNKNOWN`, keeping mixed-run verdicts unchanged. Thanks @SebTardif. (#293)
+- Refresh CLI Unicode/width and website dependencies, including patched CSS selector parsing, while preserving the Node.js 22 CLI floor.
+
 - Keep dry-run reports marked as dry runs when platform-specific scenarios are skipped, instead of claiming OpenClaw validation passed. Thanks @SebTardif. (#292)
 
 - Report skipped-only runs as skipped instead of passing validation without executing OpenClaw. Thanks @SebTardif. (#284)
