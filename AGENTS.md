@@ -57,6 +57,20 @@ node bin/kova.mjs run --target npm:2026.4.27 --scenario fresh-install
 `kova run` is dry-run by default. Real execution requires `--execute` and must
 remain cleanup-aware.
 
+## Source comments
+
+Write first-party source without explanatory comments. Use clear names and control
+flow. Cover important invariants with tests.
+
+When removing source comments, preserve legal notices, shebangs, required type
+tags, compiler and tooling directives, and comments with a verified external
+consumer. Preserve runtime strings, docstrings and fixtures. Leave generated and
+vendored code intact. Remove trailing whitespace and redundant blank lines left by
+the removed comments.
+
+The command-output test checks that the recorded attempt count equals the number
+of executions. [Command-output tests](tests/assert-command-output.mjs)
+
 ## Shared Maintainer Skills
 
 Before Crabbox work, read [shared skill installation](.agents/skills/AGENTS.md).
