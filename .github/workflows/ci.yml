@@ -27,7 +27,7 @@ jobs:
           - os: ubuntu-latest
             node: 24.22.3
           - os: ubuntu-latest
-            node: 26.13.1
+            node: 26.15.1
           - os: xcode-27
             node: 24.22.3
     steps:
