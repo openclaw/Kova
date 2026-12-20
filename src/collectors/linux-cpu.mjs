@@ -15,7 +15,6 @@ function clockTicksPerSecond() {
 
 export function readLinuxCpuCounters(pid) {
   const text = readFileSync(`/proc/${pid}/stat`, "utf8");
-  // comm can contain spaces and parentheses; fields after its last ')' are fixed.
   const fields = text.slice(text.lastIndexOf(")") + 2).trim().split(/\s+/);
   const values = [fields[11], fields[12], fields[13], fields[14], fields[19]].map(Number);
   if (values.some((value) => !Number.isSafeInteger(value) || value < 0)) {
@@ -45,16 +44,11 @@ export function readLinuxCpuSnapshot(processes, previouslyTrackedPids = new Set(
       counters.push({ ...entry, ...values });
     } catch (error) {
       if (error.code !== "ENOENT" && error.code !== "ESRCH") throw error;
-      // Work never counter-observed is covered like work completed between
-      // censuses. Losing a tracked identity remains incomplete because its
-      // parent's earlier counter cannot establish terminal CPU transfer.
       if (previouslyTrackedPids.has(entry.pid)) {
         throw Object.assign(new LinuxCpuSnapshotChangedError("Product process exited during CPU collection"), { process: entry });
       }
     }
   };
-  // The census needs product processes and their wait-owner ancestry, not
-  // unrelated host workloads that happen to share an ancestor such as init.
   for (const entry of processes) {
     if (entry.roles?.length || previouslyTrackedPids.has(entry.pid)) visit(entry);
   }
@@ -73,9 +67,6 @@ const identity = (process) => `${process.pid}:${process.startTicks}`;
 export function createLinuxCpuAccountant({ accountingRootPid } = {}) {
   let previous = new Map();
   let previousClock;
-  // A process can be born after collection starts but remain undiscovered
-  // until a later role lookup. Lifetime counters bound the latest interval's
-  // CPU, but cannot reconstruct the earlier unsampled intervals.
   let initialClock;
   let reapDebt = new Map();
   let missingWaitOwner = false;
@@ -105,8 +96,6 @@ export function createLinuxCpuAccountant({ accountingRootPid } = {}) {
       }
       missingIntervalBaseline ||= observedMissingIntervalBaseline;
       if (previousClock) {
-        // Keep terminal discoveries and role changes even if they disappear
-        // before settlement, but retain the original interval's counter debt.
         previous = new Map(previous);
         for (const [key, process] of observed) {
           const previousDiscoveryTicks = previousClock.discoveryTicks ?? previousClock.ticks;
@@ -117,8 +106,6 @@ export function createLinuxCpuAccountant({ accountingRootPid } = {}) {
           previous.set(key, { ...process,
             cpuTicks: baseline?.cpuTicks ?? 0,
             childCpuTicks: baseline?.childCpuTicks ?? 0,
-            // Retained identity is not a counter baseline: settlement still
-            // spans the prior census and must preserve discovery uncertainty.
             cpuBaselineMissing: baseline?.cpuBaselineMissing ?? !baseline,
             ...(!baseline || baseline.observedCpuTicks !== undefined
               ? { observedCpuTicks: Math.max(process.cpuTicks + process.childCpuTicks, baseline?.observedCpuTicks ?? 0) }
@@ -141,8 +128,6 @@ export function createLinuxCpuAccountant({ accountingRootPid } = {}) {
       let nextMissingWaitOwner = missingWaitOwner;
       let nextMissingIntervalBaseline = missingIntervalBaseline;
       processes = processes.map((entry) => {
-        // CPU history survives title changes and reaping; RSS belongs only to
-        // the roles assigned by this census.
         const currentRoles = entry.roles ?? [];
         const roles = [...new Set([...(previous.get(identity(entry))?.roles ?? []), ...(entry.roles ?? [])])];
         return { ...entry, currentRoles, roles, role: roles.join(",") };
@@ -157,22 +142,14 @@ export function createLinuxCpuAccountant({ accountingRootPid } = {}) {
       }
       const outerIntervalTicks = previousClock === undefined ? null :
         ((clock.finishedMs ?? clock.monotonicMs) - previousClock.monotonicMs) * clock.hz / 1000;
-      // A child can start after `ps` begins but before the counter clock. Its
-      // lifetime is complete, while the wider discovery bracket keeps the
-      // lower bound from assigning pre-counter work to the later interval.
       const discoveryIntervalTicks = previousClock === undefined ? null :
         ((clock.finishedMs ?? clock.monotonicMs) -
           (previousClock.discoveryMonotonicMs ?? previousClock.monotonicMs)) * clock.hz / 1000;
-      // Once a child is reaped, Linux transfers its complete CPU lifetime to its
-      // wait owner. Subtract the part already observed, including nested waits.
       for (const [key, process] of previous) {
         if (current.has(key)) continue;
         const heldDebt = nextDebt.get(key);
         const heldProductDebt = (heldDebt?.observedTicks ?? heldDebt?.ticks) > (heldDebt?.terminalTicks ?? 0) &&
           heldDebt.processes.some((entry) => entry.roles?.length);
-        // Terminal CPU needs no future wait to prove completeness, but its
-        // already-charged lifetime must still be subtracted if an ancestor reaps
-        // it later. Descendant settlement obligations remain independent.
         const terminal = String(process.state ?? "").startsWith("Z");
         let ancestor = previousByPid.get(process.ppid);
         const seen = new Set([key]);
@@ -183,11 +160,6 @@ export function createLinuxCpuAccountant({ accountingRootPid } = {}) {
           if (current.has(ancestorKey)) {
             const debt = nextDebt.get(ancestorKey) ?? { ticks: 0, processes: [] };
             const transferredProcesses = [...(heldDebt?.processes ?? []), process];
-            // Lower-bound-only discoveries have no charged baseline. Unless
-            // observed as a zombie, their CPU still needs wait-owner settlement.
-            // Carry unresolved descendant debt through a wait owner that exits
-            // before reaping it; a higher subreaper can still prove the full
-            // transfer without losing the descendant roles.
             const observedTicks = process.observedCpuTicks ?? process.cpuTicks + process.childCpuTicks;
             debt.observedTicks = (debt.observedTicks ?? debt.ticks) + observedTicks +
               (heldDebt?.observedTicks ?? heldDebt?.ticks ?? 0);
@@ -232,18 +204,12 @@ export function createLinuxCpuAccountant({ accountingRootPid } = {}) {
           if (newlyObservedExistingOwner && process.roles.length && !bornDuringSampling) {
             throw new Error(`Missing CPU baseline for process ${process.pid}`);
           }
-          // A new product process can introduce an existing external wait owner.
-          // Its historical host work is not product CPU; establish its baseline
-          // before the child can be reaped in a later parent-first census.
           const baseline = before ?? (newlyObservedExistingOwner && !lateSessionProcess ? process : null);
           const ownTicks = process.cpuTicks - (baseline?.cpuTicks ?? 0);
           const waitedTicks = process.childCpuTicks - (baseline?.childCpuTicks ?? 0);
           if (ownTicks < 0 || waitedTicks < 0) throw new Error(`Regressed CPU counters for process ${process.pid}`);
           const debt = nextDebt.get(key) ?? { ticks: 0, processes: [] };
           const newlyReapedTicks = Math.max(0, waitedTicks - debt.ticks);
-          // The dedicated command wait owner reaps only product descendants.
-          // Other owners may reap unrelated work, and specific product roles
-          // remain ambiguous. Bound both the wait delta and subtracted debt.
           if (process.pid === accountingRootPid && cpuIntervalComplete && process.roles.includes("command-tree")) {
             const unknownHistoryTicks = debt.processes.reduce((total, child) => total +
               (child.cpuHistoryComplete === false
@@ -255,21 +221,13 @@ export function createLinuxCpuAccountant({ accountingRootPid } = {}) {
           }
           reapedRoles = [...new Set([...(process.roles ?? []), ...debt.processes.flatMap((entry) => entry.roles ?? [])])];
           reapedProcesses = debt.processes.filter((entry) => entry.roles?.length).map(({ pid, startTicks, roles, command }) => ({ pid, startTicks, roles, command }));
-          // Keep subtraction credit even when no completeness obligation remains.
           if (Math.max(debt.ticks, debt.observedTicks ?? debt.ticks) > waitedTicks) nextDebt.set(key, { ...debt,
             ticks: Math.max(0, debt.ticks - waitedTicks),
             observedTicks: Math.max(0, (debt.observedTicks ?? debt.ticks) - waitedTicks),
-            // A wait delta might belong entirely to terminal children. Consume
-            // their optional credit first so other missing children fail closed.
             terminalTicks: Math.max(0, (debt.terminalTicks ?? 0) - waitedTicks) });
           else nextDebt.delete(key);
-          // The accounting wrapper is harness work. Its waited-child counters
-          // still contain product work, including children missed by polling.
           ownCpuPercent = (process.pid === accountingRootPid ? 0 : ownTicks) / intervalTicks * 100;
           reapedCpuPercent = newlyReapedTicks / intervalTicks * 100;
-          // /proc independently floors utime/stime to USER_HZ ticks. A delta
-          // can differ by two ticks; scan endpoints also bound its duration.
-          // Reaped debt is a floored lifetime, so subtracting it remains an upper bound.
           const ownUpperTicks = process.pid === accountingRootPid ? 0 : ownTicks + 2;
           const ownLowerTicks = process.pid === accountingRootPid || !cpuIntervalComplete ? 0 :
             Math.max(0, ownTicks - (hasBaseline ? 2 : 0));
