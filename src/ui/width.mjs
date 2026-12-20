@@ -1,12 +1,3 @@
-// Width resolution + horizontal framing.
-//
-// Wide terminals stretch our verdict bands, KPI strips, and tables out
-// of their designed proportions. We cap content at a soft maximum and
-// leave the rest of the terminal as empty margin.
-//
-// Width resolution is numeric; final line fitting uses shared ANSI-aware text
-// helpers so rendered output stays within the chosen terminal-cell budget.
-
 import { truncate, visualWidth, wrap } from "./text.mjs";
 import { stripAnsi } from "./color.mjs";
 
@@ -15,13 +6,6 @@ export const WIDTH_MIN = 40;
 export const WIDTH_ENV = "KOVA_WIDTH";
 export const ALIGN_ENV = "KOVA_ALIGN";
 
-// resolveWidth(termCols, flags, env) -> { width, leftPad, capped, align }
-//
-// terminalCols  raw stream.columns (or default)
-// flags.width   "auto" | "full" | "off" | number | true | undefined
-// flags.align   "left" | "center" | undefined
-// env.KOVA_WIDTH same shape as flags.width
-// env.KOVA_ALIGN same shape as flags.align
 export function resolveWidth(termCols, flags = {}, env = process.env) {
   const terminalWidth = positiveInteger(termCols) ?? WIDTH_DEFAULT;
   const align = pickAlign(flags.align, env[ALIGN_ENV]);
@@ -57,9 +41,6 @@ function positiveInteger(value) {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : null;
 }
 
-// withMargin(text, leftPad, width) -> text constrained to `width` content
-// cells with `leftPad` spaces prepended. Margin is part of line fitting so
-// wrapped shell expressions never gain whitespace between literal chunks.
 export function withMargin(text, leftPad, width = null) {
   const contentWidth = positiveInteger(width);
   const margin = positiveInteger(leftPad) ?? 0;

@@ -1,6 +1,3 @@
-// Terminal capability detection + UI option resolution.
-// Pure stdlib. Honors NO_COLOR, FORCE_COLOR, CI, --color, --ascii, locale, TTY.
-
 import { resolveWidth } from "./width.mjs";
 
 const DEFAULT_WIDTH = 100;
@@ -40,12 +37,6 @@ function positiveInteger(value) {
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : null;
 }
 
-// Resolve UI options from CLI flags + environment.
-// flags.color: "auto" | "always" | "never" | true
-// flags.ascii: boolean
-// flags.width: number | "full" | "auto" | "off" (cap; "full" disables the cap)
-// flags.align: "left" | "center"
-// env.KOVA_WIDTH / env.KOVA_ALIGN mirror the flags.
 export function resolveUiOptions(flags = {}, env = process.env, stream = process.stdout) {
   const caps = detectCapabilities(env, stream);
 

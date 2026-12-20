@@ -1,6 +1,3 @@
-// Pure formatters for numbers, durations, deltas, percents.
-// No color, no glyphs - colorization happens at the renderer layer.
-
 export function formatNumber(value, { fractionDigits } = {}) {
   if (value == null || Number.isNaN(value)) return "—";
   const n = Number(value);
@@ -20,7 +17,6 @@ export function formatPercent(value, { fractionDigits = 1, withSign = false } = 
   return `${sign}${n.toFixed(fractionDigits)}%`;
 }
 
-// Format milliseconds into the most readable unit.
 export function formatDuration(ms) {
   if (ms == null || Number.isNaN(ms)) return "—";
   const n = Number(ms);
@@ -38,7 +34,6 @@ export function formatDuration(ms) {
   return `${hours}h ${String(rem).padStart(2, "0")}m`;
 }
 
-// Format bytes into human-readable units.
 export function formatBytes(bytes) {
   if (bytes == null || Number.isNaN(bytes)) return "—";
   const n = Number(bytes);
@@ -50,9 +45,6 @@ export function formatBytes(bytes) {
   return `${(n / 1024 ** 3).toFixed(2)} GB`;
 }
 
-// Compute the percent delta from a baseline value. Returns null when the
-// baseline is missing or zero. The "direction" hint tells callers whether
-// higher is better ("lower-better" for latency, "higher-better" for throughput).
 export function computeDelta(baseline, current) {
   if (baseline == null || current == null) return null;
   const b = Number(baseline);
@@ -61,8 +53,6 @@ export function computeDelta(baseline, current) {
   return ((c - b) / b) * 100;
 }
 
-// Verdict for a delta given a direction. "lower-better" means a negative
-// delta is "better"; "higher-better" inverts. Threshold defaults to 5%.
 export function classifyDelta(deltaPercent, { direction = "lower-better", threshold = 5 } = {}) {
   if (deltaPercent == null) return "unknown";
   const within = Math.abs(deltaPercent) <= threshold;

@@ -1,30 +1,8 @@
-// Scenarios roll-up. The top-level table that lists every scenario in
-// the run with its verdict, sample count, and worst-metric headline.
-//
-// Single-run shape:
-//
-//   Scenarios                samples  verdict   worst metric
-//     fresh-install          5/5      PASS      agent.turn.ms within budget
-//     agent-cold-warm        5/5      FAIL      agent.turn.ms over by 240 ms
-//
-// Matrix shape adds a target column:
-//
-//   Scenarios                target   samples  verdict   worst metric
-//     fresh-install          stable   5/5      PASS      —
-//     fresh-install          canary   5/5      FAIL      health.startup over by 1.1 s
-//
 import { renderTable } from "./tables.mjs";
 import { badge } from "./badges.mjs";
 import { visualWidth, truncate } from "./text.mjs";
 import { METRIC_LABELS } from "../reporting/scenario-aggregate.mjs";
 
-// scenariosRollup({ rows, matrix, ui }) -> string
-//
-//   rows (single-run):
-//     [{ id, passed, total, verdict, worst, delta }]
-//   rows (matrix):
-//     [{ id, target, passed, total, verdict, worst, delta }]
-//   delta is an optional pre-formatted string for compare mode (e.g. "+12%").
 export function scenariosRollup({ rows, matrix = false, compare = false, ui } = {}) {
   if (!rows || rows.length === 0) return "";
   const c = ui.c;
@@ -59,12 +37,6 @@ export function scenariosRollup({ rows, matrix = false, compare = false, ui } = 
   return renderTable({ columns: cols, rows: shaped, gap: 2, maxWidth: termWidth });
 }
 
-// Worst-metric cell + optional continuation line.
-//
-// Inline when the note is compact (threshold form "value > cap"). When the
-// note is prose, keep just the metric label in the cell and emit the full
-// reason on a dim continuation line below the row. This keeps the table
-// one-row-per-scenario and screenshot-friendly while never losing detail.
 function formatWorstCell(worst, c, termWidth) {
   if (!worst) return { cell: c.dim("—"), after: null };
   if (typeof worst === "string") return { cell: worst, after: null };
@@ -78,12 +50,10 @@ function formatWorstCell(worst, c, termWidth) {
 
   if (!note) return { cell: color(label), after: null };
 
-  // Threshold form: "988.8MB > 900MB" / "97% > 80%" — always inline.
   if (isCompactThreshold(note)) {
     return { cell: color(`${label} ${note}`), after: null };
   }
 
-  // Prose note: label in cell, full reason on continuation line.
   const indent = "    ↳ ";
   const budget = Math.max(1, termWidth - visualWidth(indent));
   const fit = visualWidth(note) > budget ? truncate(note, budget) : note;
@@ -91,14 +61,9 @@ function formatWorstCell(worst, c, termWidth) {
 }
 
 function isCompactThreshold(note) {
-  // Matches "<num><unit?> <op> <num><unit?>" e.g. "988.8MB > 900MB", "97% > 80%".
   return /^[\d.,+\-]+\S* (?:>|<|≥|≤|>=|<=) [\d.,+\-]+\S*$/.test(note);
 }
 
-// Strip the verbose `resourceByRole.<role>.<metric>` path down to
-// "<role> <metric.label>". The continuation line below the row still
-// carries the threshold detail, but the cell now identifies both the
-// scope (role) and the metric kind without the noisy field-path prefix.
 function shortenMetricLabel(label) {
   if (typeof label !== "string") return label;
   const m = label.match(/^resourceByRole\.([^.]+)\.([^.]+)$/);
@@ -109,7 +74,6 @@ function shortenMetricLabel(label) {
 }
 
 function colorDelta(text, c) {
-  // Caller passes pre-formatted text. We just color based on leading sign.
   if (text.startsWith("+")) return c.neg(text);
   if (text.startsWith("-") || text.startsWith("−")) return c.pos(text);
   return c.dim(text);

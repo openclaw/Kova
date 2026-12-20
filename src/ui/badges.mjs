@@ -1,6 +1,3 @@
-// Inline status badges. Background-colored chips when color is on,
-// ASCII brackets otherwise. The kind drives the palette.
-
 import { makeColor } from "./color.mjs";
 
 const KIND_TO_BG = {

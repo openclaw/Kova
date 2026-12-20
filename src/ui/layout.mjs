@@ -1,17 +1,9 @@
-// Layout primitives: heavy verdict band, rule sections, cards, side-by-side
-// with stacked degradation. All width-aware and ANSI-aware.
-
 import { makeColor } from "./color.mjs";
 import { makeGlyphs } from "./glyphs.mjs";
 import { padEnd, visualWidth, repeat, truncate, wrap } from "./text.mjs";
 
 const SIDE_BY_SIDE_MIN_WIDTH = 120;
 
-// heavyBand({ badge, status, title, meta, width, ui })
-// Renders the chunky double-line band used on kova report's decision header.
-//   ╔═══════════════════════════════════════╗
-//   ║  [SHIP]  PASS   TITLE   meta...       ║
-//   ╚═══════════════════════════════════════╝
 export function heavyBand({ badgeText = "", status = "", title = "", meta = "", width, ui }) {
   const c = makeColor(ui);
   const g = makeGlyphs(ui);
@@ -31,8 +23,6 @@ export function heavyBand({ badgeText = "", status = "", title = "", meta = "", 
   const parts = [badgeText, statusColored, titleColored, metaColored].filter(Boolean);
   let content = "  " + parts.join("  ");
   if (visualWidth(content) > inner) {
-    // Drop the meta first - it's the lowest-priority part. If still too long,
-    // truncate what remains with an ellipsis.
     content = "  " + [badgeText, statusColored, titleColored].filter(Boolean).join("  ");
     if (visualWidth(content) > inner) {
       const plain = "  " + [badgeText, status, title].filter(Boolean).join("  ");
@@ -46,7 +36,6 @@ export function heavyBand({ badgeText = "", status = "", title = "", meta = "", 
   return [top, middle, bot].join("\n");
 }
 
-// ruleSection("findings", width) -> "─── findings ──────────────…"
 export function ruleSection(label, width, ui) {
   const c = makeColor(ui);
   const g = makeGlyphs(ui);
@@ -57,12 +46,6 @@ export function ruleSection(label, width, ui) {
   return c.dim(prefix + repeat(g.hLight, lineWidth - visualWidth(prefix)));
 }
 
-// card({ title, lines, width, ui })
-// Light-box panel used for KPI cards (Proof / Health / Performance).
-//   ┌─ Proof ──────────┐
-//   │ <line>           │
-//   │ <line>           │
-//   └──────────────────┘
 export function card({ title = "", lines = [], width, ui }) {
   const c = makeColor(ui);
   const g = makeGlyphs(ui);
@@ -88,9 +71,6 @@ export function card({ title = "", lines = [], width, ui }) {
   return [top, ...body, bot].join("\n");
 }
 
-// sideBySide([blockA, blockB, blockC], { width, gap, ui })
-// Renders multiline blocks horizontally. Falls back to vertical stacking
-// when the total width is below SIDE_BY_SIDE_MIN_WIDTH or when blocks don't fit.
 export function sideBySide(blocks, { width, gap = 2, minWidth = SIDE_BY_SIDE_MIN_WIDTH } = {}) {
   if (!blocks || blocks.length === 0) return "";
   if (blocks.length === 1) return blocks[0];

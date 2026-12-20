@@ -1,28 +1,6 @@
-// Proves block. Each scenario declares "proves" — claims that its
-// execution is meant to validate. Rendered as a short bulleted list with
-// the per-claim verdict.
-//
-//   Proves
-//     ✓ runtime starts before health probe times out
-//     ✗ first-turn responds within 2 s budget
-//
-// Compare variant shows baseline → current verdict transitions:
-//
-//   Proves
-//     ✓ runtime starts before health probe times out
-//     ✓→✗ first-turn responds within 2 s budget       (regressed)
-//
-// Inputs are already-shaped claims.
-
 import { statusGlyph } from "./glyphs.mjs";
 import { repeat, wrap } from "./text.mjs";
 
-// provesBlock({ claims, compare, ui }) -> string
-//
-//   claims (single-run):
-//     [{ claim, status: "PASS"|"FAIL"|"INCOMPLETE"|"SKIPPED" }]
-//   claims (compare):
-//     [{ claim, baselineStatus, currentStatus, change: "stable"|"regressed"|"improved" }]
 export function provesBlock({ claims, compare = false, ui, indent = 0 } = {}) {
   if (!claims || claims.length === 0) return "";
   const c = ui.c;
@@ -35,7 +13,7 @@ export function provesBlock({ claims, compare = false, ui, indent = 0 } = {}) {
       const sev = String(cl.status ?? "SKIPPED").toUpperCase();
       const glyph = colorize(c, sev, statusGlyph(g, sev));
       const prefix = `  ${glyph} `;
-      const prefixW = 2 + 1 + 1; // 2 margin + 1 glyph + 1 space
+      const prefixW = 2 + 1 + 1;
       const wrapped = wrap(cl.claim ?? "", Math.max(1, width - prefixW));
       wrapped.forEach((line, i) => {
         lines.push((i === 0 ? prefix : repeat(" ", prefixW)) + line);
