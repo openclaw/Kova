@@ -20,7 +20,6 @@ const clock = (seconds, discoverySeconds = seconds) => ({
   discoveryMonotonicMs: discoverySeconds * 1000
 });
 const processRow = (pid, ppid, cpuTicks, childCpuTicks = 0, startTicks = 0) => ({ pid, ppid, cpuTicks, childCpuTicks, startTicks, rssMb: 0, command: "synthetic", roles: [] });
-// Point estimates independently verify tick/debt conservation; gates consume bounds.
 const cpuEstimate = (rows) => rows.reduce((total, row) => total + (row.ownCpuPercent ?? 0) + (row.reapedCpuPercent ?? 0), 0);
 
 test("gateway discovery refreshes a census that predates gateway birth", async () => {
@@ -179,7 +178,6 @@ test("real Linux censuses move same-PID agent RSS while retaining CPU history", 
         processRoles, rootCommand: "openclaw agent --local --message hi", artifactPath
       });
       process.title = "openclaw-agent";
-      // Both censuses finish synchronously, before artifact persistence yields.
       completion = sampler.stop();
     } finally {
       process.title = originalTitle;
@@ -558,13 +556,11 @@ test("newborn and reaped bounds contain sub-tick work without charging the wait 
   const accountant = createLinuxCpuAccountant();
   const owner = processRow(1, 0, 1000);
   accountant.sample([owner], clock(0));
-  // Independent floors: the new child's 60.9 user + 20.9 system ticks expose 80.
   const child = { ...processRow(2, 1, 80, 0, 0), roles: ["gateway"] };
   const running = accountant.sample([owner, child], clock(1));
   const born = running.find((entry) => entry.pid === 2);
   assert.equal(born.ownCpuPercentLower, 80);
   assert.equal(born.ownCpuPercentUpper, 82);
-  // It exits at 70.1 + 21.1 ticks; 9.4 new ticks remain after the prior sample.
   const reaped = accountant.sample([{ ...owner, cpuTicks: 2000, childCpuTicks: 91 }], clock(2));
   assert.ok(reaped[0].reapedCpuPercentUpper >= 9.4);
   assert.equal(reaped[0].cpuPercent, 13);
@@ -579,8 +575,6 @@ test("wait accounting retains unseen short children and excludes already sampled
   const accountant = createLinuxCpuAccountant({ accountingRootPid: 1 });
   accountant.sample([processRow(1, 0, 30)], clock(0));
   assert.equal(cpuEstimate(accountant.sample([processRow(1, 0, 40), processRow(2, 1, 60, 0, 0)], clock(1))), 60);
-  // The child did another 20 ticks before being reaped, and a new short child
-  // did 10 ticks entirely between samples. Wrapper work remains harness-only.
   assert.equal(cpuEstimate(accountant.sample([processRow(1, 0, 50, 90)], clock(2))), 30);
 });
 
@@ -820,8 +814,6 @@ test("process census latency stays outside the CPU counter uncertainty window", 
     now += 1000;
     cpuTicks = 100;
     const summary = await sampler.stop();
-    // 1100ms elapsed includes the census, not counter scan uncertainty. Only
-    // four upper ticks (own + waited) and two lower own ticks widen the bounds.
     assert.equal(summary.maxTotalCpuPercent, 94.6);
     assert.equal(summary.maxTotalCpuPercentLower, 89);
   } finally {
@@ -875,7 +867,7 @@ test("only a previously tracked child exiting after its wait owner read invalida
     reads.push(path);
     if (path === "/proc/2/stat") throw Object.assign(new Error("gone"), { code: "ENOENT" });
     const fields = Array(22).fill("0"); fields[0] = "S"; fields[13] = "100";
-    return `1 (wait owner) ${fields.join(" ")}`;
+    return `1 (wait (io) owner) ${fields.join(" ")}`;
   });
   syncBuiltinESMExports();
   try {
@@ -884,8 +876,6 @@ test("only a previously tracked child exiting after its wait owner read invalida
     ]).map((entry) => entry.pid), [1]);
     assert.deepEqual(reads, ["/proc/1/stat", "/proc/2/stat"]);
     reads.length = 0;
-    // A restarted Gateway may already have lost its current role, but its
-    // previously measured identity still requires terminal wait accounting.
     assert.throws(() => readLinuxCpuSnapshot([
       processRow(2, 1, 100), processRow(1, 0, 0)
     ], new Set([2])), LinuxCpuSnapshotChangedError);
