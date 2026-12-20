@@ -1,22 +1,16 @@
-// Glyph sets. Unicode (rich) and ASCII (CI/non-UTF-8 alternative).
-
 const UNICODE = {
-  // Status
   check: "✓",
   cross: "✗",
   warn: "⚠",
   pause: "⏸",
-  // Pointers
   play: "▶",
   arrow: "→",
   bullet: "•",
   sep: "·",
   diamond: "◆",
-  // Trend
   up: "↑",
   down: "↓",
   flat: "→",
-  // Box drawing (light)
   hLight: "─",
   vLight: "│",
   tlLight: "╭",
@@ -25,23 +19,17 @@ const UNICODE = {
   brLight: "╯",
   teeRight: "├",
   teeLeft: "┤",
-  // Box drawing (heavy / double)
   hHeavy: "═",
   vHeavy: "║",
   tlHeavy: "╔",
   trHeavy: "╗",
   blHeavy: "╚",
   brHeavy: "╝",
-  // Bars
   bar: "█",
   barEmpty: "░",
   shadeMed: "▒",
-  // Magnitude bar (single block, used in metric regression tables)
   block: "▇",
-  // Sparkline (low to high)
   spark: ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
-  // Kova-brand spinner: pulse / heartbeat motif.
-  // (single line, overwritten in place by the next real event).
   spinnerKovaPulse: ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█", "▇", "▆", "▅", "▄", "▃", "▂"],
 };
 
@@ -84,10 +72,6 @@ export function makeGlyphs(ui) {
   return ui && ui.ascii ? ASCII : UNICODE;
 }
 
-// Severity-tiered glyph for compare findings / metric regressions.
-//   "fail"    -> red cross  (status fail, tolerance blown wide)
-//   "warn"    -> amber up-triangle / warn glyph (structural anomaly, over-tolerance)
-//   "info"    -> dim up-arrow (over-baseline but under-tolerance)
 export function severityGlyph(glyphs, level) {
   switch (String(level).toLowerCase()) {
     case "fail":
@@ -102,7 +86,6 @@ export function severityGlyph(glyphs, level) {
   }
 }
 
-// Map an internal status to its glyph slot.
 export function statusGlyph(glyphs, status) {
   switch (String(status).toUpperCase()) {
     case "PASS":

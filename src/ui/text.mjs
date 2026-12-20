@@ -1,5 +1,3 @@
-// ANSI-aware text utilities: width measurement, padding, truncation, wrapping.
-
 import cliTruncate from "cli-truncate";
 import stringWidth from "string-width";
 import wrapAnsi from "wrap-ansi";
@@ -33,8 +31,6 @@ export function repeat(char, n) {
   return char.repeat(n);
 }
 
-// Wrap at word boundaries while preserving ANSI styling. Long words are hard
-// wrapped so no returned line exceeds the requested terminal-cell width.
 export function wrap(text, width) {
   const columns = normalizeColumns(width);
   if (columns === 0) return [""];
@@ -54,7 +50,6 @@ export function wrap(text, width) {
   return lines.map((line) => (visualWidth(line) <= columns ? line : truncate(line, columns)));
 }
 
-// Indent every line of a multi-line string with the given prefix.
 export function indent(text, prefix = "  ") {
   return String(text).split("\n").map((line) => prefix + line).join("\n");
 }

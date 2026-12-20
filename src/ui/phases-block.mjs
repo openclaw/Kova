@@ -1,27 +1,7 @@
-// Phases block. Lists each phase of a scenario with timing + outcome.
-//
-//   Phases
-//     ✓ install     420 ms
-//     ✓ first-turn  1.2 s
-//     ✗ second-turn 3.4 s   over threshold by 240 ms
-//
-// Compare variant adds baseline · current · Δ · change columns:
-//
-//   Phases               baseline  current   Δ        change
-//     install            390 ms    420 ms    +8%      stable
-//     first-turn         1.1 s     1.2 s     +9%      stable
-//     second-turn        2.1 s     3.4 s     +62%     worse
-
 import { renderTable } from "./tables.mjs";
 import { formatDuration, formatPercent, computeDelta, classifyDelta } from "./format.mjs";
 import { statusGlyph } from "./glyphs.mjs";
 
-// phasesBlock({ phases, compare, ui }) -> string
-//
-//   phases (single-run):
-//     [{ id, status: "PASS"|"FAIL"|"WARN"|"SKIPPED", elapsedMs, note }]
-//   phases (compare):
-//     [{ id, baselineMs, currentMs, status }]
 export function phasesBlock({ phases, compare = false, ui } = {}) {
   if (!phases || phases.length === 0) return "";
   const c = ui.c;

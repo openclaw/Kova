@@ -1,45 +1,8 @@
-// Metrics table with three column variants, auto-selected by sample count.
-//
-//   Single sample (n === 1):
-//     metric                              value      threshold   status
-//   Few samples (1 < n < 20):
-//     metric                  median  ±σ  max        threshold   status
-//   Many samples (n ≥ 20):
-//     metric                  median  ±σ  p95  max   threshold   status
-//
-// Compare variant (when `compare: true`):
-//     metric                  baseline   current   Δ      threshold   status
-//
-// Inputs are pre-shaped rows. Callers do the aggregation; this module
-// owns only column choice, formatting, and color.
-
 import { renderTable } from "./tables.mjs";
 import { formatNumber, formatPercent } from "./format.mjs";
 
 const MANY_SAMPLES = 20;
 
-// metricsTable({ rows, sampleCount, compare, ui, gap }) -> string
-//
-//   row shape (single-run):
-//     {
-//       label,      // metric id, e.g. "agent.turn.ms"
-//       unit,       // optional, e.g. "ms" — suffixed in formatted cells
-//       direction,  // "lower-better" (default) | "higher-better"
-//       value,      // single-sample value, OR null when using stats
-//       stats,      // { median, stdev, p95, max } when n > 1
-//       threshold,  // optional numeric threshold
-//       status,     // "PASS" | "FAIL" | "WARN" | "—"
-//       headroom,   // optional numeric percent (negative = over)
-//     }
-//
-//   row shape (compare):
-//     {
-//       label, unit, direction,
-//       baseline,  // numeric
-//       current,   // numeric
-//       delta,     // percent (signed); null when N/A
-//       threshold, status,
-//     }
 export function metricsTable({ rows, sampleCount = 1, compare = false, ui, gap = 3, indent = 0 } = {}) {
   if (!rows || rows.length === 0) return "";
   const c = ui.c;
@@ -56,8 +19,6 @@ export function metricsTable({ rows, sampleCount = 1, compare = false, ui, gap =
 }
 
 export { MANY_SAMPLES };
-
-// ----- column sets -----
 
 function singleSampleColumns(c) {
   return [
@@ -102,15 +63,11 @@ function compareColumns(c) {
   ];
 }
 
-// ----- row shaping -----
-
 function shapeRow(r, sampleCount, ui) {
   const c = ui.c;
   const unit = r.unit ? ` ${r.unit}` : "";
   const fmt = (v) => v == null ? "—" : formatNumber(v) + unit;
   const status = colorStatus(c, r.status);
-  // Child rows (role-scoped sub-metrics under a parent) render dim and
-  // unbolded so the hierarchy reads cleanly under the parent label.
   const labelFmt = r.isChild ? c.dim : c.bold;
   if (sampleCount === 1) {
     return {

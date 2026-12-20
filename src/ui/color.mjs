@@ -1,25 +1,22 @@
-// ANSI color helpers. Honors ui.color; emits raw text when disabled.
-// Semantic palette only - no decorative colors.
-
 const CODES = {
   reset: "\x1b[0m",
   bold: "\x1b[1m",
   dim: "\x1b[2m",
-  ok: "\x1b[32m",      // green   - PASS / SHIP / better
-  err: "\x1b[31m",     // red     - FAIL / DO_NOT_SHIP / regression
-  warn: "\x1b[33m",    // yellow  - INCOMPLETE / PARTIAL
-  block: "\x1b[35m",   // magenta - BLOCKED (harness)
-  head: "\x1b[36m",    // cyan    - section heads
-  met: "\x1b[34m",     // blue    - metric values
-  gray: "\x1b[90m",    // gray    - metadata
+  ok: "\x1b[32m",
+  err: "\x1b[31m",
+  warn: "\x1b[33m",
+  block: "\x1b[35m",
+  head: "\x1b[36m",
+  met: "\x1b[34m",
+  gray: "\x1b[90m",
 };
 
 const BG = {
-  ok: "\x1b[42;30m",       // green bg, black fg
-  err: "\x1b[41;97m",      // red bg, white fg
-  warn: "\x1b[43;30m",     // yellow bg, black fg
-  block: "\x1b[45;30m",    // magenta bg, black fg
-  neutral: "\x1b[100;97m", // dark gray bg, white fg
+  ok: "\x1b[42;30m",
+  err: "\x1b[41;97m",
+  warn: "\x1b[43;30m",
+  block: "\x1b[45;30m",
+  neutral: "\x1b[100;97m",
 };
 
 export function makeColor(ui) {
@@ -51,8 +48,6 @@ export function makeColor(ui) {
   };
 }
 
-// Strip ANSI escape sequences from a string. Used for width measurement
-// and to produce NO_COLOR-equivalent output for snapshots.
 const ANSI_RE = /\x1b\[[0-9;]*m/g;
 export function stripAnsi(text) {
   return String(text).replace(ANSI_RE, "");

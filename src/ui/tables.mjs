@@ -1,29 +1,5 @@
-// Lightweight columnar table renderer. Right-aligns numeric columns,
-// left-aligns text. No borders; uses whitespace alignment.
-
 import { padEnd, padStart, visualWidth, truncate, wrap } from "./text.mjs";
 
-// renderTable({
-//   columns: [
-//     { key: "label", header: "metric", align: "left" },
-//     { key: "value", header: "current", align: "right" },
-//   ],
-//   rows: [{ label: "...", value: "..." }, ...],
-//   gap: 2,
-//   maxWidth: 80,   // optional. If total row width exceeds this, shrinks
-//                   // the widest shrinkable left-aligned column down to its
-//                   // minWidth. Cells beyond their column width are truncated.
-// })
-//
-// Per-column `wrap: true` opts a left-aligned column into hanging-indent
-// wrapping: cells that exceed the column width emit multiple visual lines
-// (continuation rows pad the other columns with spaces). Use this for the
-// most variable-length column when you'd rather grow vertically than lose
-// information to an ellipsis.
-//
-// Per-row `__after` (string) is emitted as a stand-alone line directly
-// below the row, untouched by column alignment. Use it for a full-width
-// dim continuation line (e.g. a long reason that won't fit in any cell).
 export function renderTable({ columns, rows, gap = 2, maxWidth = null }) {
   const structuralWidth = columns.reduce(
     (total, col) => total + Math.max(col.minWidth ?? 0, visualWidth(String(col.header ?? ""))),
@@ -120,7 +96,6 @@ function fitWidths(columns, widths, gap, maxWidth) {
   const totalGap = Math.max(0, columns.length - 1) * gap;
   let total = widths.reduce((a, b) => a + b, 0) + totalGap;
   while (total > maxWidth) {
-    // Find the most-overgrown left-aligned column (largest width above minWidth).
     let pick = -1;
     let bestSlack = 0;
     for (let i = 0; i < columns.length; i += 1) {

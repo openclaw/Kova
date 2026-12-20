@@ -1,32 +1,7 @@
-// Unified Kova header used by every renderer.
-//
-// Layout:
-//   ╔══════════════════════════════════════════════════════════════════════════╗
-//   ║  KOVA  ·  <surface>                                                      ║
-//   ╚══════════════════════════════════════════════════════════════════════════╝
-//      [VERDICT]   <headline>                                          <meta>
-//
-// The band carries identity only: the KOVA wordmark + the surface
-// ("report compare", "matrix plan", "self-check", ...). The verdict line
-// directly below carries the surface-specific status badge, a short headline,
-// and an optional right-aligned meta string (target arrow, profile, etc.).
-//
-// Renderers should compose this header instead of calling heavyBand directly.
-
 import { heavyBand } from "./layout.mjs";
 import { badge } from "./badges.mjs";
 import { visualWidth, repeat, truncate, wrap } from "./text.mjs";
 
-// renderKovaHeader({ surface, verdict, headline, meta, ui }) -> string
-//
-//   surface  - short command-style label shown after the wordmark
-//              (e.g. "report compare", "matrix plan", "self-check").
-//   verdict  - status string ("PASS"|"FAIL"|"OK"|"INCOMPLETE"|"SHIP"|
-//              "DO_NOT_SHIP"|"BLOCKED"|"DRY-RUN"|null). When null/empty
-//              and headline is empty, the verdict line is omitted entirely.
-//   headline - short single-sentence summary of the surface's result.
-//   meta     - optional right-aligned secondary detail (target arrow, etc.).
-//   ui       - resolved UI options (ui.width, ui.c, ui.g, ui.ascii).
 export function renderKovaHeader({ surface = "", verdict = null, headline = "", meta = "", ui }) {
   const band = renderBand(surface, ui);
   const verdictLine = renderVerdictLine({ verdict, headline, meta, ui });

@@ -1,7 +1,3 @@
-// Public surface of the Kova UI toolkit.
-// Renderers should consume only from this barrel:
-//   import { makeUi } from "../ui/index.mjs";
-
 export { resolveUiOptions, detectCapabilities } from "./terminal.mjs";
 export { resolveWidth, withMargin, WIDTH_DEFAULT, WIDTH_MIN } from "./width.mjs";
 export { makeColor, stripAnsi } from "./color.mjs";
@@ -20,7 +16,6 @@ export { heavyBand, ruleSection, card, sideBySide, SIDE_BY_SIDE_MIN_WIDTH } from
 export { renderKovaHeader } from "./header.mjs";
 export { kpiStrip } from "./kpi-strip.mjs";
 
-// Scenario-spine primitives (Phases · Metrics · Findings · Proves)
 export { scenarioRule } from "./scenario-rule.mjs";
 export { metricsTable, MANY_SAMPLES } from "./metrics-table.mjs";
 export { phasesBlock } from "./phases-block.mjs";
@@ -30,7 +25,6 @@ export { scenariosRollup } from "./scenarios-rollup.mjs";
 export { summarizeSamples, classifyConfidence, headroomPercent, CONFIDENCE_BUCKETS } from "./confidence.mjs";
 export { buildVerdictHeadline } from "./verdict-line.mjs";
 
-// Convenience: bundle resolved options plus color/glyph helpers.
 import { resolveUiOptions as _resolve } from "./terminal.mjs";
 import { makeColor as _color } from "./color.mjs";
 import { makeGlyphs as _glyphs } from "./glyphs.mjs";

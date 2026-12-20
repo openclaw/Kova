@@ -1,22 +1,3 @@
-// Inline KPI strip. Replaces stacked card layouts.
-//
-// Renders a single horizontal row of "chips" with no boxes:
-//
-//   Proof ▇▇▇▇▇▇▇▇░ 99% (149/150)  ·  Health ▇▇░░░░ unhealthy (8 blocking)
-//
-// Each item is { label, value, hint?, tone?, bar? }.
-//   - value carries the color tone (ok | warn | err | dim | neutral)
-//   - label and hint are dim
-//   - bar is { filled, total } and renders an inline gauge in the same tone
-//
-// Width strategy (in order):
-//   1. Full: label + bar(wide) + value + hint
-//   2. Drop hints
-//   3. Shrink bars (narrow)
-//   4. Drop bars
-//   5. Drop labels
-//   6. Stack one item per line (no boxes)
-
 import { makeColor } from "./color.mjs";
 import { makeGlyphs } from "./glyphs.mjs";
 import { visualWidth, repeat, wrap } from "./text.mjs";
@@ -49,7 +30,6 @@ export function kpiStrip(items, ui) {
     }
   }
 
-  // Final layout option: stack one per line, full detail.
   return list
     .flatMap((it) => {
       const indent = Math.min(2, Math.max(0, width - 1));

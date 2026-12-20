@@ -1,8 +1,5 @@
-// Gauges and sparklines, ANSI-aware.
-
 import { makeGlyphs } from "./glyphs.mjs";
 
-// gauge(value, max, width) -> "█████░░░░░"
 export function gauge(value, max, width = 20, ui) {
   const glyphs = makeGlyphs(ui);
   const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
@@ -11,7 +8,6 @@ export function gauge(value, max, width = 20, ui) {
   return glyphs.bar.repeat(filled) + glyphs.barEmpty.repeat(empty);
 }
 
-// sparkline([1,2,3,4]) -> "▁▂▃▄"
 export function sparkline(values, ui) {
   if (!Array.isArray(values) || values.length === 0) return "";
   const glyphs = makeGlyphs(ui);
@@ -28,7 +24,6 @@ export function sparkline(values, ui) {
   }).join("");
 }
 
-// Render a small inline progress bar for a known total.
 export function progressBar(done, total, width = 24, ui) {
   return gauge(done, total, width, ui);
 }
