@@ -23,13 +23,13 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            node: 22.23.5
+            node: 22.24.0
           - os: ubuntu-latest
-            node: 24.22.3
+            node: 24.24.0
           - os: ubuntu-latest
             node: 26.15.1
           - os: xcode-27
-            node: 24.22.3
+            node: 24.24.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -45,7 +45,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Verify native command owners
-        if: runner.os == 'Linux' && matrix.node == '24.22.3'
+        if: runner.os == 'Linux' && matrix.node == '24.24.0'
         run: ./scripts/build-resource-command-owners.sh --check
       - name: Run check suite
         run: npm run check:full

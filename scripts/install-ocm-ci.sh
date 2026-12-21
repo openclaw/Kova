@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version="v0.2.48"
+version="v0.3.10"
 case "$(uname -s):$(uname -m)" in
   Linux:x86_64)
     asset="ocm-x86_64-unknown-linux-gnu.tar.gz"
-    expected_sha256="d0bdb49d69fa8bf3c3487ff04f4be82126828876f81690afdc002c427e22c1ac"
+    expected_sha256="78700755a592aeaf74915ad31addff60fd4a606d767d38b7ddc90411444c3479"
     ;;
   Darwin:arm64)
     asset="ocm-aarch64-apple-darwin.tar.gz"
-    expected_sha256="6dcad3d8e388e5093f9db05cacdbc809cd44f6105fc50ee012d43cf5caf4cb58"
+    expected_sha256="9713c660f523a772033e6574a9b5823ea76cf4845b9838d96964f0058cf19034"
     ;;
   *)
     echo "unsupported OCM CI platform: $(uname -s) $(uname -m)" >&2

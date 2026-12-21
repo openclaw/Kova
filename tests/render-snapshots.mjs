@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, rmSync
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { homedir, tmpdir } from "node:os";
+import { displayPath } from "../src/paths.mjs";
 import { platformCoverageKeys, platformInfo } from "../src/platform.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -97,10 +98,7 @@ function normalize(out, snapshotCase) {
   if (snapshotCase.normalizePlanPlatform) {
     structured = normalizePlanPlatformLine(structured);
   }
-  const normalized = structured
-    .replace(flexibleWrappedPath(SNAPSHOT_KOVA_HOME), (path) => (
-      path.replace(/\n\s*/g, "").replace(SNAPSHOT_KOVA_HOME, "<kova-home>")
-    ))
+  const normalized = normalizeSnapshotHome(structured, SNAPSHOT_KOVA_HOME)
     .replaceAll(repoRoot, "<repo>")
     .replaceAll(home, "<home>")
     .replaceAll(HOST_PLATFORM.release, "<os-release>")
@@ -242,6 +240,10 @@ function alignedPlanLine(headline, meta) {
 }
 
 function assertSnapshotNormalizers() {
+  const nested = join(repoRoot, "tmp", "kova-snapshots-test");
+  strictEqual(normalizeSnapshotHome(`${nested}/reports/a.json`, nested), "<kova-home>/reports/a.json");
+  strictEqual(normalizeSnapshotHome("tmp/kova-snapshots-test/reports/b.\n  md", nested), "<kova-home>/reports/b.md");
+
   const hostJson = [
     "{",
     platformBlock(HOST_PLATFORM),
@@ -382,6 +384,14 @@ function currentPlatformKeysBlock(platformKeys) {
     ),
     "    ]"
   ].join("\n");
+}
+
+function normalizeSnapshotHome(text, root) {
+  for (const prefix of new Set([root, displayPath(root, { cwd: repoRoot })])) {
+    text = text.replace(flexibleWrappedPath(prefix), (path) =>
+      path.replace(/\n\s*/g, "").replace(prefix, "<kova-home>"));
+  }
+  return text;
 }
 
 function flexibleWrappedPath(value) {
