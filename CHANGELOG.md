@@ -16,6 +16,8 @@ All notable changes to Kova are documented in this file.
 
 ### Changed
 
+- Update the website to Astro 7.5.1 and refresh archive dependencies, Node.js validation runtimes and OCM without changing the Node.js 22 CLI minimum.
+
 - Refresh the CLI process-inspection and archive dependencies and compatible website dependencies while preserving the Node.js 22 CLI floor.
 
 - Prepare the 80-plugin pressure state once per run: later repeats clone the prepared env and re-verify it instead of reinstalling every plugin.
