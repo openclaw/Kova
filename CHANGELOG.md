@@ -36,6 +36,8 @@ All notable changes to Kova are documented in this file.
 
 ### Fixed
 
+- Let service-on scenarios reach their post-start checks when OCM marks the disposable Gateway as running. Thanks @SebTardif. (#294)
+
 - List skipped-only stored reports as `SKIPPED` instead of `UNKNOWN`, keeping mixed-run verdicts unchanged. Thanks @SebTardif. (#293)
 - Refresh CLI Unicode/width and website dependencies, including patched CSS selector parsing, while preserving the Node.js 22 CLI floor.
 

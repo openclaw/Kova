@@ -32,6 +32,13 @@ function successfulJson(result) {
   }
 }
 
+export function newlyStartedServiceRoot(result, envName) {
+  const start = successfulJson(result);
+  if (start?.envName !== envName || start.created !== true || start.protected !== false ||
+      start.serviceStarted !== true || typeof start.root !== "string") return null;
+  return start.root;
+}
+
 export async function captureTargetIdentity(result, targetPlan, envName, options = {}) {
   const operation = targetBindingOperation(result.command, targetPlan, envName);
   if (!operation) return;
