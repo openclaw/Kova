@@ -124,6 +124,11 @@ self-check workspace or an OCM environment provisioned by the current Kova run;
 they refuse production service targets. Setting `KOVA_HOME` alone does not grant
 write access to an existing OpenClaw installation.
 
+OCM marks a running disposable Gateway as externally supervised. Kova accepts
+that marker only when `ocm start --json` confirms it created the lab and
+started its service, and the home, state and config paths match that lab.
+Fixture writers still reject service identities.
+
 Use `--retain-on-failure` to keep a failed disposable lab for inspection. The
 [agent workflow](docs/AGENT_USAGE.md) covers authentication, baselines,
 existing-user tests, cleanup, and evidence handoff in depth.

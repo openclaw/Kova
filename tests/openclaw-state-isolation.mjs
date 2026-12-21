@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { checkCommand, quoteShell, runCommand, runWithCommandEnv } from "../src/commands.mjs";
+import { runScenarioCommand } from "../src/run/command-executor.mjs";
 import { runInSelfCheckScope } from "../src/selfcheck-scope.mjs";
 
 const helper = new URL("../support/configure-openclaw-mock-auth.mjs", import.meta.url).pathname;
@@ -140,6 +141,84 @@ test("guard rejects a marked target configured by a user service or drop-in", as
       await writeFile(join(launchDir, "openclaw.plist"), `<key>OPENCLAW_STATE_DIR</key><string>${join(home, ".openclaw")}</string>`);
       assert.throws(() => ownedOpenClawPaths({ HOME: root, OPENCLAW_HOME: home }), /configured by service.*openclaw.plist/);
     }, root);
+  });
+});
+
+test("OCM can claim a running lab gateway without granting service processes write access", async () => {
+  await fixture(async ({ root }) => {
+    const name = "kova-running";
+    const home = join(root, "envs", name);
+    const state = join(home, ".openclaw");
+    await mkdir(state, { recursive: true });
+    const env = {
+      HOME: root,
+      OCM_ACTIVE_ENV: name,
+      OCM_ACTIVE_ENV_ROOT: home,
+      OPENCLAW_HOME: home,
+      OPENCLAW_STATE_DIR: state,
+      OPENCLAW_CONFIG_PATH: join(state, "openclaw.json"),
+      OPENCLAW_SERVICE_MARKER: "openclaw",
+      OPENCLAW_SUPERVISOR_MODE: "external",
+      OPENCLAW_SERVICE_REPAIR_POLICY: "external",
+      OPENCLAW_NO_RESPAWN: "1"
+    };
+    await writeFile(join(root, "ocm"), `#!/bin/sh
+case "$1:$2" in
+  start:kova-running) printf '%s\\n' "$START_RESULT" ;;
+  env:exec) shift 4; exec "$@" ;;
+  *) exit 2 ;;
+esac
+`, { mode: 0o755 });
+    const start = { envName: name, created: true, serviceStarted: true, protected: false, root: home };
+    const run = (overrides = {}, receipt = start) => runScenarioCommand(
+      `ocm start ${quoteShell(name)} --runtime fixture --json`,
+      {
+        runId: "lab-run", resourceSampling: false, openclawDiagnostics: false, timeoutMs: 5000,
+        commandEnv: {
+          ...env, ...overrides, START_RESULT: JSON.stringify(receipt),
+          PATH: `${root}:${process.env.PATH}`, SHELL: "/bin/sh", KOVA_OCM_TRANSPORT_JSON: undefined
+        }
+      },
+      name, root, { id: "provision", measurementScope: "harness" }, 0
+    );
+    const marker = join(home, ".kova-openclaw-scope.json");
+    for (const change of [
+      { created: false }, { protected: true }, { serviceStarted: false },
+      { envName: "kova-other" }, { root: join(root, "other") }
+    ]) {
+      const refused = await run({}, { ...start, ...change });
+      assert.equal(refused.harnessBlocker, true, JSON.stringify(change));
+      assert.match(refused.stderr, /service identity/);
+    }
+    for (const overrides of [
+      { OCM_ACTIVE_ENV: "kova-other" },
+      { OCM_ACTIVE_ENV_ROOT: root },
+      { OPENCLAW_STATE_DIR: join(root, ".openclaw") },
+      { OPENCLAW_CONFIG_PATH: join(root, ".openclaw/openclaw.json") },
+      { OPENCLAW_SERVICE_MARKER: "other" },
+      { OPENCLAW_SUPERVISOR_MODE: undefined },
+      { OPENCLAW_SERVICE_REPAIR_POLICY: undefined },
+      { OPENCLAW_NO_RESPAWN: undefined },
+      { OPENCLAW_SERVICE_KIND: "gateway" },
+      { OPENCLAW_LAUNCHD_LABEL: "ai.openclaw.gateway" },
+      { OPENCLAW_WINDOWS_TASK_NAME: "OpenClaw Gateway" },
+      { OPENCLAW_SYSTEMD_UNIT: "openclaw-gateway.service" }
+    ]) {
+      const refused = await run(overrides);
+      assert.equal(refused.harnessBlocker, true);
+      assert.match(refused.stderr, /refusing to (mark|write) OpenClaw target/);
+    }
+    await assert.rejects(readFile(marker), { code: "ENOENT" });
+    const result = await run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(await readFile(marker, "utf8")).ownerId, "lab-run");
+    const { ownedOpenClawPaths } = await import("../support/openclaw-scope.mjs");
+    assert.throws(() => ownedOpenClawPaths({ ...env, KOVA_OPENCLAW_SCOPE_OWNER: "lab-run" }), /service identity/);
+    const { symlink } = await import("node:fs/promises");
+    await rm(home, { recursive: true });
+    await symlink(join(root, "production"), home, "dir");
+    assert.match((await run()).stderr, /service identity/);
+    await assert.rejects(readFile(join(root, "production", ".kova-openclaw-scope.json")), { code: "ENOENT" });
   });
 });
 

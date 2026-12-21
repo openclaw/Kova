@@ -18,7 +18,7 @@ import { commandReceivesNodeProfiler } from "../performance/instrumentation.mjs"
 import { resolveOwnedMockProviderPid } from "../process-safety.mjs";
 import { assertSafeScenarioCommand } from "../safety.mjs";
 import { safeSegment } from "./phase-commands.mjs";
-import { captureTargetIdentity } from "../target-identity.mjs";
+import { captureTargetIdentity, newlyStartedServiceRoot } from "../target-identity.mjs";
 import { resolveOcmTransport } from "../ocm/transport.mjs";
 import { ocmEnvExec } from "../ocm/commands.mjs";
 import { prepareOcmDiagnostics } from "../ocm/diagnostics.mjs";
@@ -93,13 +93,14 @@ async function runCommandWithContext(command, context, envName, artifactDir, pha
       const startsEnv = command.startsWith(`ocm start ${quoteShell(envName)} `);
       const clonesEnv = command.startsWith("ocm env clone ") && command.includes(` ${quoteShell(envName)} `);
       if (context.runId && (startsEnv || clonesEnv)) {
+        const serviceRoot = startsEnv ? newlyStartedServiceRoot(result, envName) : null;
         const claim = await runCommand(ocmEnvExec(envName, [
-          "node", join(repoRoot, "support/claim-openclaw-scope.mjs"), envName, context.runId
+          "node", join(repoRoot, "support/claim-openclaw-scope.mjs"), envName, context.runId,
+          ...(serviceRoot ? [serviceRoot] : [])
         ]), { timeoutMs: context.timeoutMs, env: context.commandEnv });
         if (claim.status !== 0) throw new Error(`cannot claim disposable OpenClaw scope: ${claim.stderr}`);
       }
-      if (resolveOcmTransport({ ...process.env, ...context.commandEnv }) &&
-          command.startsWith(`ocm start ${quoteShell(envName)} `)) {
+      if (startsEnv && resolveOcmTransport({ ...process.env, ...context.commandEnv })) {
         context.ocmDiagnostics = await prepareOcmDiagnostics(envName, context.runId, {
           timeoutMs: context.timeoutMs,
           env: context.commandEnv
