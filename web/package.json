@@ -7,8 +7,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check",
-    "test": "node --experimental-strip-types --test tests/*.test.ts"
+    "check": "astro check && tsc --noEmit",
+    "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
