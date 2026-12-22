@@ -38,6 +38,8 @@ All notable changes to Kova are documented in this file.
 
 ### Fixed
 
+- Update the website's SVG optimizer dependency chain to use patched DOM utilities when processing complex documents.
+
 - Keep the installed launcher working with relative paths, literal shell characters and a shared bin directory. Show the command overview for `kova --help` and `kova -h`.
 
 - Let service-on scenarios reach their post-start checks when OCM marks the disposable Gateway as running. Thanks @SebTardif. (#294)

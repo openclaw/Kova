@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { svgoOptimizer } from "astro/config";
 
 import { MUTABLE_IMAGE_CACHE_CONTROL } from "../src/lib/http.ts";
 import {
@@ -9,6 +10,19 @@ import {
 } from "../src/lib/matrix-core.ts";
 import { cardSvg, releaseCard, svgToPng } from "../src/lib/og-card.ts";
 import { fmtMs } from "../src/lib/release-format.ts";
+
+test("Astro inlines SVG styles only on elements matching the selector", async () => {
+  const optimizer = svgoOptimizer({ plugins: ["inlineStyles"] });
+  const svg = await optimizer.optimize(
+    '<svg xmlns="http://www.w3.org/2000/svg"><style>g > path.hot { fill: red }</style>' +
+    '<g><path class="hot" d="M0 0h1v1z"/><path d="M2 0h1v1z"/></g></svg>',
+    "icon.svg",
+  );
+  const paths = svg.match(/<path\b[^>]*>/g) ?? [];
+  assert.equal(paths.length, 2);
+  assert.match(paths[0], /style="fill:\s*red/);
+  assert.doesNotMatch(paths[1], /fill/);
+});
 
 test("matrix deltas compare only adjacent chronological releases", () => {
   assert.deepEqual(
