@@ -9,7 +9,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-node --test tests/release-dry-run.mjs
+node --test tests/release-dry-run.mjs tests/installer.mjs
 
 release_workflow="${repo_root}/.github/workflows/release.yml"
 tag_fetch_pattern="\"refs/tags/\${GITHUB_REF_NAME}:refs/tags/\${GITHUB_REF_NAME}\""
