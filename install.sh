@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="shakkernerd/kova"
+REPO="openclaw/Kova"
 DEFAULT_PREFIX="${HOME}/.kova"
 DEFAULT_BIN_DIR="${HOME}/.local/bin"
-DEFAULT_OCM_INSTALL_URL="https://raw.githubusercontent.com/shakkernerd/ocm/main/install.sh"
+DEFAULT_OCM_INSTALL_URL="https://raw.githubusercontent.com/openclaw/ocm/main/install.sh"
 
 usage() {
   cat <<'EOF'
@@ -101,12 +101,12 @@ while [[ $# -gt 0 ]]; do
       ;;
     --prefix)
       shift
-      [[ $# -gt 0 ]] || { echo "error: --prefix requires a value" >&2; exit 1; }
+      [[ -n "${1:-}" ]] || { echo "error: --prefix requires a value" >&2; exit 1; }
       prefix="$1"
       ;;
     --bin-dir)
       shift
-      [[ $# -gt 0 ]] || { echo "error: --bin-dir requires a value" >&2; exit 1; }
+      [[ -n "${1:-}" ]] || { echo "error: --bin-dir requires a value" >&2; exit 1; }
       bin_dir="$1"
       ;;
     --archive)
@@ -139,6 +139,9 @@ done
 require_command tar
 require_command mktemp
 require_command node
+
+[[ "$prefix" == /* ]] || prefix="$PWD/$prefix"
+[[ "$bin_dir" == /* ]] || bin_dir="$PWD/$bin_dir"
 
 tmp_dir="$(mktemp -d)"
 cleanup() {
@@ -209,17 +212,20 @@ rm -rf "${prefix}/app"
 mv "$app_source" "${prefix}/app"
 
 launcher="${prefix}/bin/kova"
-cat > "$launcher" <<EOF
+cat > "$tmp_dir/kova" <<EOF
 #!/usr/bin/env bash
-export KOVA_HOME="${prefix}"
-exec node "${prefix}/app/bin/kova.mjs" "\$@"
+export KOVA_HOME=$(printf '%q' "$prefix")
+exec node "\$KOVA_HOME/app/bin/kova.mjs" "\$@"
 EOF
-chmod 0755 "$launcher"
-
-ln -sfn "$launcher" "${bin_dir}/kova"
+chmod 0755 "$tmp_dir/kova"
+mv -f "$tmp_dir/kova" "$launcher"
 
 echo "Installed kova to ${prefix}/app"
-echo "Linked kova at ${bin_dir}/kova"
+if [[ ! "$bin_dir" -ef "${prefix}/bin" ]]; then
+  ln -sfn "$launcher" "${bin_dir}/kova"
+  echo "Linked kova at ${bin_dir}/kova"
+fi
+
 case ":${PATH}:" in
   *":${bin_dir}:"*) ;;
   *)

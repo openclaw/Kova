@@ -19,7 +19,7 @@ agent, plugin, TUI, MCP, browser, and long-running behavior before a release.
 ## Install
 
 Kova requires Node.js 22 or newer. Real scenarios use
-[OCM](https://github.com/shakkernerd/ocm) to provision isolated OpenClaw
+[OCM](https://github.com/openclaw/ocm) to provision isolated OpenClaw
 environments; the installer can install it at the same time:
 
 ```sh
@@ -27,6 +27,9 @@ curl -fsSL https://raw.githubusercontent.com/openclaw/Kova/main/install.sh | KOV
 ```
 
 This installs Kova under `~/.kova` and links `kova` into `~/.local/bin`.
+The installer resolves relative `--prefix` and `--bin-dir` paths from the
+directory where you run it. Set `--bin-dir` to the prefix's own `bin`
+directory to use the launcher directly.
 
 To run Kova from a source checkout instead:
 

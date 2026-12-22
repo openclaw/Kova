@@ -19,7 +19,8 @@ const COMMANDS = new Map([
 ]);
 
 export async function main(argv) {
-  const [command = "help", ...rest] = argv;
+  const [first = "help", ...rest] = argv;
+  const command = first === "--help" || first === "-h" ? "help" : first;
   const flags = parseFlags(rest);
 
   if (command === "help" || flags.help) {

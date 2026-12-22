@@ -76,7 +76,7 @@ Kova real execution requires OCM. If OCM is missing, install it before running
 benchmarks:
 
 ```sh
-command -v ocm || curl -fsSL https://raw.githubusercontent.com/shakkernerd/ocm/main/install.sh | bash
+command -v ocm || curl -fsSL https://raw.githubusercontent.com/openclaw/ocm/main/install.sh | bash
 export PATH="$HOME/.local/bin:$PATH"
 ocm --version
 ocm env list
@@ -86,7 +86,7 @@ ocm runtime list
 If installing Kova from its installer, OCM can be installed or required there:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/shakkernerd/Kova/main/install.sh | bash -s -- --install-ocm --require-ocm
+curl -fsSL https://raw.githubusercontent.com/openclaw/Kova/main/install.sh | bash -s -- --install-ocm --require-ocm
 ```
 
 For Codex agents working from this repo, use the repo-local OCM operating skill

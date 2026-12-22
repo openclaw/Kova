@@ -5,7 +5,8 @@ the stable machine contract, `--plain` for compact text, `--no-progress` to
 silence streaming, or `--ascii` for Unicode-free output. Color, width,
 `NO_COLOR`, and CI runners are detected automatically.
 
-Run `kova help <command>` for the complete flags and examples for a command.
+Run `kova --help` or `kova -h` for the overview and `kova help <command>` for
+the flags and examples for a command.
 
 Value options accept `--name value` or `--name=value`; the inline form preserves
 all characters after the first `=`, including additional equals signs. Boolean

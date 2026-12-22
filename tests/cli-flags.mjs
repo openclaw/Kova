@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { parseAllowedArgs, parseCompactArgs, parseControlFileArgs, requiredSupportArg } from "../support/cli-args.mjs";
 import { parseArgs as parseTelegramArgs } from "../support/channels/telegram/args.mjs";
 import { collectErrorFlags, parseFlags } from "../src/cli.mjs";
+
+test("top-level help flags show the same overview as the help command", () => {
+  const help = (command) => execFileSync(process.execPath, ["bin/kova.mjs", command], { encoding: "utf8" });
+  const overview = help("help");
+  assert.match(overview, /kova run/);
+  for (const flag of ["--help", "-h"]) assert.equal(help(flag), overview);
+});
 
 test("inline option values preserve every character after the first equals sign", () => {
   for (const value of ["", "fixture==", "a=b=c", "a=\nb=c"]) {

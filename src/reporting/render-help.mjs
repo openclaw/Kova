@@ -132,7 +132,7 @@ const COMMANDS = [
     examples: [
       "kova run --target runtime:stable --scenario fresh-install",
       "kova run --target runtime:stable --scenario fresh-install --execute",
-      "kova run --target runtime:stable --scenario gateway-session --execute --deep-profile --json",
+      "kova run --target runtime:stable --scenario gateway-session-send-turn --execute --deep-profile --json",
     ],
   },
   {
