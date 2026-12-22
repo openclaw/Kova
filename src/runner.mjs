@@ -10,7 +10,8 @@ import { commandFailureRecordStatus } from "./command-results.mjs";
 import { measuredProductPhase } from "./measurement-contract.mjs";
 import {
   executeStateLifecycleSteps,
-  executeStateSetupAfterPhase
+  executeStateSetupAfterPhase,
+  removeStateTemplate
 } from "./run/state-lifecycle.mjs";
 import { executeAuthPhase } from "./run/auth-phase.mjs";
 import { executeEvidenceSnapshotPhase } from "./run/evidence-snapshots.mjs";
@@ -74,7 +75,17 @@ export async function executeScenario(scenario, context) {
   if (process.platform === "linux" && context.resourceSampling !== false &&
       scenario.phases.some((phase) => phase.settledRssAfterMs)) {
     // Keep the scenario teardown alive if interrupted during the quiet wait.
-    return runWithShutdownScope((signal) => executeScenarioInScope(scenario, context, signal));
+    // The signal handler exits the process when this scope settles, so the
+    // repeat finalizer never runs. Destroy a ready template before returning.
+    return runWithShutdownScope(async (signal) => {
+      try {
+        return await executeScenarioInScope(scenario, context, signal);
+      } finally {
+        if (signal.aborted) {
+          await removeStateTemplate(context.stateTemplate, context, []);
+        }
+      }
+    });
   }
   return executeScenarioInScope(scenario, context);
 }
