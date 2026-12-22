@@ -9,6 +9,34 @@ import test from "node:test";
 import { linuxCommandOwnerInvocation } from "../src/collectors/linux-command-owner.mjs";
 import { runCommand, quoteShell, runWithCommandEnv } from "../src/commands.mjs";
 
+test("native owner builds retry image downloads but never retry a compiler failure", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "kova-owner-build-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, "sleep"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  await writeFile(join(root, "docker"), `#!/bin/sh
+echo "$1" >> "$HOME/calls"
+case "$1" in
+  image) test "$MODE" = cached ;;
+  pull) test "$MODE" = transient && test "$(grep -c '^pull$' "$HOME/calls")" -gt 1 ;;
+  run) exit 37 ;;
+  *) exit 2 ;;
+esac
+`, { mode: 0o755 });
+  for (const [mode, code, calls] of [
+    ["transient", 37, ["image", "pull", "pull", "run"]],
+    ["offline", 1, ["image", "pull", "pull", "pull"]],
+    ["cached", 37, ["image", "run"]]
+  ]) {
+    const log = join(root, "calls");
+    await writeFile(log, "");
+    const result = spawnSync("bash", ["scripts/build-resource-command-owners.sh", "--check"], {
+      env: { HOME: root, PATH: `${root}:${process.env.PATH}`, MODE: mode }, encoding: "utf8"
+    });
+    assert.equal(result.status, code, result.stderr);
+    assert.deepEqual((await readFile(log, "utf8")).trim().split("\n"), calls);
+  }
+});
+
 for (const denial of ["EPERM", "EACCES", "ETIMEDOUT", 70]) {
   test(`a ${denial} native owner denial cleans up and caches the direct helper`, async (t) => {
     const root = await mkdtemp(join(tmpdir(), "kova-command-owner-denied-"));
